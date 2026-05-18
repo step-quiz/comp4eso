@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resum de nivells · Competències Bàsiques 4t ESO</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+:root {
+  --bg:        #f4f1ea;
+  --paper:     #ffffff;
+  --ink:       #161616;
+  --muted:     #6b6b6b;
+  --line:      #d8d2c4;
+  --accent:    #1a4f8a;
+  --acc-hi:    #3a7abf;
+  --warning:   #b04444;
+
+  /* competency strip colors (matching the reference PNG) */
+  --c-cat:     #d6def1;
+  --c-cast:    #bfd2e9;
+  --c-eng:     #f5e5a6;
+  --c-mat:     #c8e0b8;
+  --c-ct:      #e5c8d6;
+
+  /* tier column tints */
+  --t-mitalta: #f6e3eb;
+  --t-alta:    #f4d8b8;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { min-height: 100%; }
+
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -100px, #ece7d8 0%, transparent 60%),
+    radial-gradient(900px  500px at -200px 800px, #e8e3d2 0%, transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 32px 24px 80px;
+}
+
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* ───────── HEADER ───────── */
+header {
+  margin-bottom: 36px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+header::after {
+  content: '';
+  position: absolute; left: 0; bottom: -1px;
+  width: 80px; height: 2px;
+  background: var(--accent);
+}
+h1 {
+  font-family: 'Fraunces', 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+.sub {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 60ch;
+}
+.curs-row {
+  margin-top: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+}
+.curs-row label {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.curs-row input {
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--accent);
+  padding: 2px 6px;
+  width: 90px;
+  text-align: center;
+}
+.curs-row input:focus { outline: none; border-bottom-color: var(--acc-hi); }
+
+/* ───────── SECTION TITLES ───────── */
+h2 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+h2 .step {
+  display: inline-block;
+  width: 22px; height: 22px;
+  line-height: 22px;
+  text-align: center;
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 12px;
+  margin-right: 10px;
+  vertical-align: 1px;
+}
+
+section.dropzones { margin-bottom: 48px; }
+
+/* ───────── DROPZONES ───────── */
+.zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.zone {
+  background: var(--paper);
+  border: 1.5px dashed var(--line);
+  border-radius: 4px;
+  padding: 14px 16px 14px 22px;
+  position: relative;
+  transition: border-color .15s, background .15s;
+  cursor: pointer;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+}
+.zone::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 8px;
+  background: var(--strip);
+}
+.zone[data-comp="cat"]  { --strip: var(--c-cat);  }
+.zone[data-comp="cast"] { --strip: var(--c-cast); }
+.zone[data-comp="eng"]  { --strip: var(--c-eng);  }
+.zone[data-comp="mat"]  { --strip: var(--c-mat);  }
+.zone[data-comp="ct"]   { --strip: var(--c-ct);   }
+
+.zone.drag    { border-color: var(--accent); background: #fafaf3; }
+.zone.has-data { border-style: solid; border-color: var(--line); }
+
+.zone-title {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.zone-hint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.zone-files {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.file-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f7f4eb;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 4px 8px 4px 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.file-pill .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-pill .n {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.file-pill .x {
+  background: none; border: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 0 2px;
+  font-family: inherit;
+}
+.file-pill .x:hover { color: var(--warning); }
+.file-pill.err {
+  background: #fbe9e9;
+  border-color: #e8c8c8;
+  color: var(--warning);
+}
+.zone input[type=file] { display: none; }
+
+/* ───────── RESULTS ───────── */
+section.results { margin-top: 16px; }
+.results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.btn {
+  font: 500 13px 'IBM Plex Sans', sans-serif;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 3px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: background .12s, color .12s;
+}
+.btn:hover { background: var(--acc-hi); border-color: var(--acc-hi); }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.ghost:hover { background: var(--accent); color: white; }
+.btn.subtle {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 12px;
+}
+.btn.subtle:hover { color: var(--ink); border-color: var(--muted); }
+
+.toolbar-right { display: flex; gap: 8px; align-items: center; }
+
+/* ───────── SUMMARY TABLE ───────── */
+.summary-wrap {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 28px;
+  overflow-x: auto;
+}
+table.summary {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 720px;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+table.summary th,
+table.summary td {
+  padding: 11px 14px;
+  border: 1px solid #999;
+  font-size: 14px;
+  text-align: center;
+}
+table.summary thead th {
+  font-weight: 700;
+  background: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 12.5px;
+}
+table.summary thead th.t-mitalta { background: var(--t-mitalta); }
+table.summary thead th.t-alta    { background: var(--t-alta); }
+
+table.summary td.label {
+  text-align: left;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  font-size: 14px;
+  position: relative;
+  padding-left: 16px;
+}
+table.summary td.label.cat  { background: var(--c-cat); }
+table.summary td.label.cast { background: var(--c-cast); }
+table.summary td.label.eng  { background: var(--c-eng); }
+table.summary td.label.mat  { background: var(--c-mat); }
+table.summary td.label.ct   { background: var(--c-ct); }
+
+table.summary td.pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+table.summary td.t-mitalta { background: rgba(246, 227, 235, 0.45); }
+table.summary td.t-alta    { background: rgba(244, 216, 184, 0.55); }
+
+table.summary td.empty { color: #bbb; font-style: italic; font-weight: 400; }
+
+table.summary .curs-cell {
+  background: #ffffff;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding-left: 16px;
+}
+
+/* N column shown only on screen, not in export */
+table.summary .n-col { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); }
+.exporting .n-col { display: none; }
+
+.empty-state {
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ───────── INFO ───────── */
+.thresholds {
+  margin-top: 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.thresholds span code {
+  background: #ece6d6;
+  color: var(--ink);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 11px;
+}
+
+/* ───────── TOAST ───────── */
+#toast {
+  position: fixed;
+  bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--ink);
+  color: white;
+  padding: 10px 18px;
+  border-radius: 3px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .25s, opacity .25s;
+  z-index: 100;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+footer {
+  margin-top: 60px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <h1>Resum de nivells</h1>
+    <p class="sub">Agrega els xlsx de resultats de cada competència bàsica de 4t&nbsp;ESO i obté la distribució d'alumnes per tram (baixa · mitjana-baixa · mitjana-alta · alta) sobre el total del curs.</p>
+    <div class="curs-row">
+      <label for="curs">Curs</label>
+      <input id="curs" value="25-26" maxlength="10">
+    </div>
+  </header>
+
+  <section class="dropzones">
+    <h2><span class="step">1</span>Penja els resultats per competència</h2>
+    <div class="zones" id="zones"></div>
+  </section>
+
+  <section class="results">
+    <h2><span class="step">2</span>Resum del curs</h2>
+    <div class="results-bar">
+      <div class="thresholds" aria-label="Trams emprats">
+        <span>baixa: <code>x &lt; 50%</code></span>
+        <span>mitjana-baixa: <code>50% ≤ x &lt; 66,67%</code></span>
+        <span>mitjana-alta: <code>66,67% ≤ x &lt; 83,33%</code></span>
+        <span>alta: <code>x ≥ 83,33%</code></span>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn subtle" id="btnReset">Reinicia</button>
+        <button class="btn" id="btnExport">Exporta com a PNG</button>
+      </div>
+    </div>
+    <div id="resultsArea"></div>
+  </section>
+
+  <footer>comp4eso · resum de nivells — vainilla HTML, dades processades íntegrament al navegador</footer>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* ───────── CONFIG ───────── */
+const COMPETENCIES = [
+  { id: 'cat',  label: 'Llengua catalana',                  color: '#d6def1' },
+  { id: 'cast', label: 'Llengua castellana',                color: '#bfd2e9' },
+  { id: 'eng',  label: 'Llengua anglesa',                   color: '#f5e5a6' },
+  { id: 'mat',  label: 'Competència matemàtica',            color: '#c8e0b8' },
+  { id: 'ct',   label: 'Competència cientificotecnològica', color: '#e5c8d6' },
+];
+
+const TIERS = [
+  { id: 'baixa',         label: 'BAIXA',         tint: ''         },
+  { id: 'mitjana-baixa', label: 'MITJANA-BAIXA', tint: ''         },
+  { id: 'mitjana-alta',  label: 'MITJANA-ALTA',  tint: 't-mitalta'},
+  { id: 'alta',          label: 'ALTA',          tint: 't-alta'   },
+];
+
+function tierFor(pct) {
+  if (pct < 50)      return 'baixa';
+  if (pct < 200 / 3) return 'mitjana-baixa';   // 66.666...
+  if (pct < 250 / 3) return 'mitjana-alta';    // 83.333...
+  return 'alta';
+}
+
+/* ───────── STATE ───────── */
+// data[compId] = [{ fileName, students:[{name, pct}], error? }, ...]
+const data = Object.fromEntries(COMPETENCIES.map(c => [c.id, []]));
+
+/* ───────── DOM HELPERS ───────── */
+const $  = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+
+function el(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v;
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (c == null) continue;
+    n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return n;
+}
+
+function toast(msg, ms = 2400) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ───────── XLSX PARSING ───────── */
+function parsePct(v) {
+  if (v === '' || v == null) return null;
+  if (typeof v === 'number') return v <= 1 ? v * 100 : v;
+  if (typeof v === 'string') {
+    const s = v.replace('%', '').replace(',', '.').trim();
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+async function parseXLSX(file) {
+  const buf  = await file.arrayBuffer();
+  const wb   = XLSX.read(buf, { type: 'array' });
+  const ws   = wb.Sheets[wb.SheetNames[0]];
+  if (!ws) throw new Error('Fitxer xlsx buit');
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: true });
+
+  // header row: first row in first 10 rows whose col 0 === 'Nom'
+  let h = -1;
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    if (rows[i] && rows[i][0] === 'Nom') { h = i; break; }
+  }
+  if (h < 0) throw new Error('No s\'ha trobat la capçalera "Nom"');
+
+  // % column: last col in header row with value exactly '%'
+  const header = rows[h];
+  let pctCol = -1;
+  for (let c = header.length - 1; c >= 0; c--) {
+    if (String(header[c]).trim() === '%') { pctCol = c; break; }
+  }
+  if (pctCol < 0) throw new Error('No s\'ha trobat la columna "%"');
+
+  const students = [];
+  for (let i = h + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row) continue;
+    const name = row[0];
+    if (!name || typeof name !== 'string') continue;
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === '% encerts') continue;
+    const pct = parsePct(row[pctCol]);
+    if (pct == null) continue;
+    students.push({ name: trimmed, pct });
+  }
+  if (students.length === 0) throw new Error('Cap fila d\'alumne trobada');
+  return students;
+}
+
+/* ───────── ZONE RENDERING ───────── */
+function buildZones() {
+  const wrap = $('#zones');
+  wrap.innerHTML = '';
+  for (const c of COMPETENCIES) {
+    const fileInput = el('input', { type: 'file', accept: '.xlsx', multiple: 'true' });
+    fileInput.addEventListener('change', e => handleFiles(c.id, e.target.files));
+
+    const zone = el('div', { class: 'zone', 'data-comp': c.id });
+    zone.appendChild(el('div', { class: 'zone-title' }, c.label));
+    zone.appendChild(el('div', { class: 'zone-hint' }, 'Arrossega un o més xlsx aquí, o fes clic'));
+    const filesBox = el('div', { class: 'zone-files' });
+    zone.appendChild(filesBox);
+    zone.appendChild(fileInput);
+
+    zone.addEventListener('click', e => {
+      if (e.target.closest('.file-pill')) return;
+      fileInput.click();
+    });
+    zone.addEventListener('dragenter', e => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag');
+      handleFiles(c.id, e.dataTransfer.files);
+    });
+
+    wrap.appendChild(zone);
+  }
+}
+
+function renderZone(compId) {
+  const zone = document.querySelector(`.zone[data-comp="${compId}"]`);
+  const box  = zone.querySelector('.zone-files');
+  box.innerHTML = '';
+  const entries = data[compId];
+  zone.classList.toggle('has-data', entries.length > 0);
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    const pill = el('div', { class: 'file-pill' + (entry.error ? ' err' : '') });
+    pill.appendChild(el('span', { class: 'name', title: entry.fileName }, entry.fileName));
+    pill.appendChild(el('span', { class: 'n' },
+      entry.error ? entry.error : `${entry.students.length}\u00a0al.`));
+    const x = el('button', { class: 'x', title: 'Treu aquest fitxer' }, '×');
+    x.addEventListener('click', ev => {
+      ev.stopPropagation();
+      data[compId].splice(i, 1);
+      renderZone(compId);
+      renderResults();
+    });
+    pill.appendChild(x);
+    box.appendChild(pill);
+  }
+}
+
+async function handleFiles(compId, fileList) {
+  for (const f of Array.from(fileList || [])) {
+    if (!/\.xlsx$/i.test(f.name)) {
+      data[compId].push({ fileName: f.name, students: [], error: 'no és .xlsx' });
+      continue;
+    }
+    try {
+      const students = await parseXLSX(f);
+      data[compId].push({ fileName: f.name, students });
+      toast(`${f.name}: ${students.length} alumnes`);
+    } catch (err) {
+      data[compId].push({ fileName: f.name, students: [], error: err.message });
+      toast(`Error a ${f.name}: ${err.message}`, 4000);
+    }
+  }
+  renderZone(compId);
+  renderResults();
+}
+
+/* ───────── SUMMARY ───────── */
+function summarize(compId) {
+  const all = [];
+  for (const entry of data[compId]) {
+    if (!entry.error) all.push(...entry.students);
+  }
+  if (all.length === 0) return null;
+  const counts = { baixa: 0, 'mitjana-baixa': 0, 'mitjana-alta': 0, alta: 0 };
+  for (const s of all) counts[tierFor(s.pct)]++;
+  const total = all.length;
+  const pct = {};
+  for (const k of Object.keys(counts)) pct[k] = (counts[k] / total) * 100;
+  return { total, counts, pct };
+}
+
+function fmtPct(p) {
+  // match the reference image: integer if whole, one decimal otherwise; comma; trailing %
+  const rounded = Math.round(p * 10) / 10;
+  if (Number.isInteger(rounded)) return rounded.toString() + '%';
+  return rounded.toString().replace('.', ',') + '%';
+}
+
+function renderResults() {
+  const area = $('#resultsArea');
+  const anyData = COMPETENCIES.some(c => summarize(c.id));
+  if (!anyData) {
+    area.innerHTML = '';
+    area.appendChild(el('div', { class: 'empty-state' },
+      'Quan pengis xlsx en alguna competència, aquí veuràs la distribució del curs.'));
+    return;
+  }
+
+  const cursVal = $('#curs').value.trim() || '—';
+
+  const wrap = el('div', { class: 'summary-wrap' });
+  const table = el('table', { class: 'summary', id: 'summaryTable' });
+
+  // thead
+  const thead = el('thead');
+  const trH = el('tr');
+  trH.appendChild(el('th', { class: 'curs-cell' }, cursVal));
+  trH.appendChild(el('th', { class: 'n-col' }, 'N'));
+  for (const t of TIERS) {
+    trH.appendChild(el('th', { class: t.tint }, t.label));
+  }
+  thead.appendChild(trH);
+  table.appendChild(thead);
+
+  // tbody — only competencies with data
+  const tbody = el('tbody');
+  for (const c of COMPETENCIES) {
+    const s = summarize(c.id);
+    const tr = el('tr');
+    tr.appendChild(el('td', { class: 'label ' + c.id }, c.label));
+    if (s) {
+      tr.appendChild(el('td', { class: 'n-col' }, String(s.total)));
+      for (const t of TIERS) {
+        tr.appendChild(el('td',
+          { class: 'pct ' + t.tint },
+          fmtPct(s.pct[t.id])));
+      }
+    } else {
+      tr.appendChild(el('td', { class: 'n-col empty' }, '—'));
+      for (const t of TIERS) {
+        tr.appendChild(el('td', { class: 'pct empty ' + t.tint }, '—'));
+      }
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+
+  area.innerHTML = '';
+  area.appendChild(wrap);
+}
+
+/* ───────── EXPORT PNG ───────── */
+async function exportPNG() {
+  const table = $('#summaryTable');
+  if (!table) { toast('Encara no hi ha resultats per exportar'); return; }
+  const wrap = table.closest('.summary-wrap');
+  wrap.classList.add('exporting');
+  try {
+    const canvas = await html2canvas(wrap, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+    });
+    canvas.toBlob(blob => {
+      const cursVal = ($('#curs').value.trim() || 'curs').replace(/\s+/g, '');
+      const a = el('a', { href: URL.createObjectURL(blob), download: `nivell-resum-${cursVal}.png` });
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    });
+    toast('PNG descarregat');
+  } catch (e) {
+    toast('Error exportant: ' + e.message, 4000);
+  } finally {
+    wrap.classList.remove('exporting');
+  }
+}
+
+/* ───────── INIT ───────── */
+buildZones();
+renderResults();
+
+$('#btnExport').addEventListener('click', exportPNG);
+$('#btnReset').addEventListener('click', () => {
+  if (!confirm('Esborrar tots els fitxers carregats?')) return;
+  for (const c of COMPETENCIES) {
+    data[c.id] = [];
+    renderZone(c.id);
+  }
+  renderResults();
+});
+$('#curs').addEventListener('input', renderResults);
+
+// global drag-drop prevention so missed drops don't open the file
+['dragover','drop'].forEach(ev =>
+  window.addEventListener(ev, e => { if (!e.target.closest('.zone')) e.preventDefault(); }));
+</script>
+</body>
+</html>
