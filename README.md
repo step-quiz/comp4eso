@@ -78,3 +78,12 @@ Phase 2 was validated by:
 - All 4 self-validation `console.assert` checks in the data modules pass at load time.
 
 If anything misbehaves vs. the original `informe-cb.html`, that's a bug — please report.
+
+<!-- atribucio-centre:inici -->
+
+---
+
+Material desenvolupat per **David Arso Civil** per al Departament de Matemàtiques de l'INS Miquel Tarradell.
+Contingut sota CC BY-NC-SA 4.0, codi sota llicència MIT. Vegeu [`LLICENCIA.md`](LLICENCIA.md).
+
+<!-- atribucio-centre:final -->
