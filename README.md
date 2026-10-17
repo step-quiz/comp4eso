@@ -4,11 +4,12 @@ End state of Phase 2 of the refactoring described in `REFACTOR_GUIDE.md`.
 
 ## What this is
 
-The original single-file app (`informe-cb.html`, 3 675 lines, 165 KB) split into a clean module tree. No build step needed — the browser loads ES modules directly.
+The original single-file app (`informe-cb.html`, 3 675 lines, 165 KB; no longer in the repo) split into a clean module tree. No build step needed — the browser loads ES modules directly.
 
 ```
 project-root/
-├── index.html              ← shell (404 lines)
+├── index.html              ← shell (≈500 lines)
+├── resum.html              ← standalone page: upload the exported .xlsx of each competency and get a course summary of levels
 ├── REFACTOR_GUIDE.md       ← progress tracker + design notes
 ├── README.md               ← this file
 ├── styles/                 ← 4 stylesheets, 216 rules total
@@ -21,7 +22,7 @@ project-root/
 │   ├── mat-2025-26.js      (Math default ambits + sentit map)
 │   ├── ct-2025-26.js       (Science items + ranges + DC map)
 │   └── competencies.js     (stable registry — the only data/ file imported outside data/)
-└── js/                     ← 16 modules (entry point: init.js)
+└── js/                     ← 18 modules (entry point: init.js)
     ├── state.js            ← single source of truth for mutable state
     ├── render.js           ← DOM sync from state via competencies registry
     ├── grid.js             ← cell + column construction
@@ -36,6 +37,8 @@ project-root/
     ├── reports.js          ← DOCX report generator (one per student)
     ├── ui.js               ← toast, FAQ, dropdowns, ESC, beforeunload
     ├── centre.js           ← centre/curs modal + autocomplete
+    ├── ai-recognizer.js    ← automatic answer recognition (OMR) from the scanned PDF via Gemini or Claude, called from the browser with the user's API key
+    ├── utils.js            ← small shared helpers (esc, …)
     ├── startup.js          ← startup wizard + applyCompetency
     └── init.js             ← entry point — bootstraps and wires DOM events
 ```
@@ -60,10 +63,12 @@ The whole point of this refactor. To support 2026-27 (or any future year), edit 
 
 1. Copy `data/cat-2025-26.js` → `data/cat-2026-27.js`. Update items, ranges, and process map for the new test.
 2. Same for `mat-` and `ct-`.
-3. In `data/competencies.js`, change the three `import` paths to point at the new files.
-4. In `js/reports.js`, change the three `import` paths at the top of the file (this is the only module besides `competencies.js` that imports year-data directly — it needs the skill maps and labels to build per-skill breakdown tables).
+3. Change the `import` paths that point at the year-data files. Three files import them directly:
+   - `data/competencies.js` (items, ranges, default ambits);
+   - `js/reports.js` (skill maps and labels for the per-skill breakdown tables);
+   - `js/ai-recognizer.js` (items and ranges, to tell the AI what each page contains).
 
-That's it. No JS logic, render, scoring, or export code needs to change.
+Nothing else needs to change: no render, scoring, or export logic.
 
 ## Verification performed
 
@@ -77,7 +82,7 @@ Phase 2 was validated by:
 - All 28 inline `on*=` HTML attributes from the original have been removed and re-wired via `addEventListener`.
 - All 4 self-validation `console.assert` checks in the data modules pass at load time.
 
-If anything misbehaves vs. the original `informe-cb.html`, that's a bug — please report.
+(These checks were done once, at the end of Phase 2; there is no automated test suite. `ai-recognizer.js` and `resum.html` were added later.)
 
 <!-- atribucio-centre:inici -->
 

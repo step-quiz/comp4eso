@@ -14,7 +14,7 @@
 | **2** | Steps 2–18 — Full ES module conversion | ✅ **Done** | Year-data extracted to `data/{cat,mat,ct}-2025-26.js`; competency registry at `data/competencies.js`; 16 JS modules under `js/`; bootstrap at `js/init.js`; `index.html` reduced from 3 675 lines (165 KB) to 404 lines (17 KB). All inline `on*=` handlers replaced by `addEventListener` wired in `init.js`. Validation: zero import-resolution errors, zero ES-module cycles, zero Node syntax errors, every `getElementById` ID exists in the HTML. |
 | 3 | Future — additional polish | ⏳ Optional | Possible follow-ups: jsdoc types for all modules; vitest unit tests for `scoring.js` and `render.js`; e2e tests for the answer-entry flow; tree-shake the unused `getColInfo` etc. |
 
-After Phase 2, the deployable artifact is:
+After Phase 2, the deployable artifact was (later additions: `js/ai-recognizer.js`, `js/utils.js` and `resum.html`; `index.html` has grown to ≈500 lines):
 
 ```
 project-root/
@@ -770,9 +770,9 @@ cp data/ct-2025-26.js  data/ct-2026-27.js
 | `CIEN_RANGES` | Update activity names and boundaries. |
 | `CIEN_DC_MAP` | Rewrite so `CIEN_DC_MAP[i]` holds the DC code for item `i`. Length must match `CIEN_ITEMS.length`. |
 
-### 4.5 Update imports in `data/competencies.js` and `js/reports.js`
+### 4.5 Update imports in `data/competencies.js`, `js/reports.js` and `js/ai-recognizer.js`
 
-Change **only the three import paths** (six lines total across two files):
+Change **only the import paths** (nine lines across three files):
 
 ```js
 // data/competencies.js — change:
@@ -784,6 +784,11 @@ import { CIEN_ITEMS, CIEN_RANGES } from './ct-2026-27.js';    // was 2025-26
 import { MAT_SENTIT_MAP, ... }    from '../data/mat-2026-27.js';
 import { CAT_PROCESS_MAP, ... }   from '../data/cat-2026-27.js';
 import { CIEN_DC_MAP, ... }       from '../data/ct-2026-27.js';
+
+// js/ai-recognizer.js — change (added after Phase 2):
+import { CAT_ITEMS, CAT_RANGES }   from '../data/cat-2026-27.js';
+import { MAT_DEFAULT_AMBITS }      from '../data/mat-2026-27.js';
+import { CIEN_ITEMS, CIEN_RANGES } from '../data/ct-2026-27.js';
 ```
 
 No other files need to change.
@@ -875,7 +880,7 @@ No circular dependencies are permitted. `state.js` must import from nothing else
 
 The following patterns are explicitly prohibited in the refactored code:
 
-1. **Direct import of year-data files (`cat-YYYY-YY.js`, `mat-YYYY-YY.js`, `ct-YYYY-YY.js`) from any module other than `competencies.js` and `reports.js`.** Every other module — including `grid.js` and `render.js` — accesses items, ranges and ambits through the `COMPETENCIES` registry or via state setters. `reports.js` is the one exception because its `compute*Scores` functions need the named MAP arrays.
+1. **Direct import of year-data files (`cat-YYYY-YY.js`, `mat-YYYY-YY.js`, `ct-YYYY-YY.js`) from any module other than `competencies.js` and `reports.js`.** Every other module — including `grid.js` and `render.js` — accesses items, ranges and ambits through the `COMPETENCIES` registry or via state setters. `reports.js` is the exception because its `compute*Scores` functions need the named MAP arrays. **Note:** `ai-recognizer.js`, added after the refactor, breaks this rule (it imports `cat-`, `mat-` and `ct-2025-26.js` directly), so it must also be updated when the year changes.
 2. **Direct mutation of `state.js` exports from outside the module** — only `state.js`'s own setters may change state. (Other modules import getters and setters; a `let` re-export is read-only.)
 3. **Any `var` declarations** — use `const`/`let` throughout.
 4. **`onclick="..."` inline handlers in HTML** — replace with `addEventListener` calls in the relevant JS module.
@@ -964,7 +969,7 @@ When next year's official CB4 specification is published by the Departament d'Ed
 1. Open `data/cat-2026-27.js`. Update `CAT_ITEMS` (question labels and types), `CAT_RANGES` (section boundaries), and `CAT_PROCESS_MAP` (one entry per question, in order).
 2. Open `data/mat-2026-27.js`. Update `MAT_DEFAULT_AMBITS` and `MAT_SENTIT_MAP`.
 3. Open `data/ct-2026-27.js`. Update `CIEN_ITEMS`, `CIEN_RANGES`, and `CIEN_DC_MAP`.
-4. Update the two import lines in `competencies.js` and the three import lines in `reports.js`.
+4. Update the import lines in `competencies.js`, `reports.js` and `ai-recognizer.js` (see §4.5).
 5. Run the testing checklist above.
 6. Commit with message: `data: add 2026-27 competency definitions`.
 
