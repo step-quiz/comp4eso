@@ -16,9 +16,8 @@
 //   6. Les dades es carreguen a l'estat de l'app.
 // ═══════════════════════════════════════════════════════════════════════
 
-import { CAT_ITEMS, CAT_RANGES }   from '../data/cat-2025-26.js';
-import { MAT_DEFAULT_AMBITS }      from '../data/mat-2025-26.js';
-import { CIEN_ITEMS, CIEN_RANGES } from '../data/ct-2025-26.js';
+// Dades de l'any, a través del registre (és l'únic fitxer que nomena el curs).
+import { COMPETENCIES } from '../data/competencies.js';
 
 import {
   getStuOrder,
@@ -95,7 +94,7 @@ const COMP_REGISTRY = {
     getItems: () => {
       const ambits = getCurrentCompetencyId() === 'mat'
         ? getAmbits()
-        : MAT_DEFAULT_AMBITS;
+        : COMPETENCIES.mat.defaultAmbits;
       const items = [];
       ambits.forEach((a, ai) => {
         const n = Math.max(1, a.questions | 0);
@@ -109,7 +108,7 @@ const COMP_REGISTRY = {
     getRanges: () => {
       const ambits = getCurrentCompetencyId() === 'mat'
         ? getAmbits()
-        : MAT_DEFAULT_AMBITS;
+        : COMPETENCIES.mat.defaultAmbits;
       let start = 0;
       return ambits.map(a => {
         const n = Math.max(1, a.questions | 0);
@@ -121,13 +120,13 @@ const COMP_REGISTRY = {
   },
   cat: {
     label: 'Llengua catalana',
-    getItems:  () => CAT_ITEMS,
-    getRanges: () => CAT_RANGES,
+    getItems:  () => COMPETENCIES.cat.getItems(),
+    getRanges: () => COMPETENCIES.cat.getRanges(),
   },
   ct: {
     label: 'Científico-tecnològica',
-    getItems:  () => CIEN_ITEMS,
-    getRanges: () => CIEN_RANGES,
+    getItems:  () => COMPETENCIES.ct.getItems(),
+    getRanges: () => COMPETENCIES.ct.getRanges(),
   },
 };
 

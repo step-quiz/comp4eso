@@ -63,10 +63,10 @@ The whole point of this refactor. To support 2026-27 (or any future year), edit 
 
 1. Copy `data/cat-2025-26.js` → `data/cat-2026-27.js`. Update items, ranges, and process map for the new test.
 2. Same for `mat-` and `ct-`.
-3. Change the `import` paths that point at the year-data files. Three files import them directly:
-   - `data/competencies.js` (items, ranges, default ambits);
-   - `js/reports.js` (skill maps and labels for the per-skill breakdown tables);
-   - `js/ai-recognizer.js` (items and ranges, to tell the AI what each page contains).
+3. Change the three `import` paths at the top of `data/competencies.js`. It is the only file that
+   names the year: `js/reports.js` (skill maps for the per-skill tables) and `js/ai-recognizer.js`
+   (items and ranges for the AI) read everything through its `COMPETENCIES` registry
+   (`getItems()`, `getRanges()`, `defaultAmbits` and `skills`).
 
 Nothing else needs to change: no render, scoring, or export logic.
 

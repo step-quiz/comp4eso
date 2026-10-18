@@ -18,16 +18,12 @@ import {
   setPendingAfterCentre, openCentreModal,
 } from './centre.js';
 
-// Year-variable data: skill maps and labels.
-import {
-  MAT_SENTIT_MAP, MAT_SENTIT_INFO, SENTIT_ORDER,
-} from '../data/mat-2025-26.js';
-import {
-  CAT_PROCESS_MAP, CAT_PROCESS_INFO, CAT_PROCESS_ORDER,
-} from '../data/cat-2025-26.js';
-import {
-  CIEN_DC_MAP, CIEN_DC_INFO, CIEN_DC_ORDER,
-} from '../data/ct-2025-26.js';
+// Year-variable data: skill maps and labels, through the registry imported
+// above (data/competencies.js is the only file that names the academic year).
+
+const { map: MAT_SENTIT_MAP, info: MAT_SENTIT_INFO, order: SENTIT_ORDER } = COMPETENCIES.mat.skills;
+const { map: CAT_PROCESS_MAP, info: CAT_PROCESS_INFO, order: CAT_PROCESS_ORDER } = COMPETENCIES.cat.skills;
+const { map: CIEN_DC_MAP, info: CIEN_DC_INFO, order: CIEN_DC_ORDER } = COMPETENCIES.ct.skills;
 
 const JSZip = window.JSZip;
 
@@ -281,7 +277,7 @@ export async function generateInformes() {
 
   // ── Sentit matemàtic (32-question mat test) ──────────────────────────
   // Mapping: index 0–31 → sentit code (from official test specification)
-  // (MAT_SENTIT_MAP / INFO / ORDER imported from data/mat-2025-26.js)
+  // (MAT_SENTIT_MAP / INFO / ORDER: COMPETENCIES.mat.skills)
   function computeSentitScores(answers) {
     const sc = {};
     SENTIT_ORDER.forEach(s => { sc[s] = { correct: 0, total: 0 }; });
@@ -344,7 +340,7 @@ export async function generateInformes() {
 
   // Mapa índex pregunta (0-43) → codi procés cognitiu
   // Font: taula 2.1 del document de referència CB4 Llengua Catalana
-  // (CAT_PROCESS_MAP / INFO / ORDER imported from data/cat-2025-26.js)
+  // (CAT_PROCESS_MAP / INFO / ORDER: COMPETENCIES.cat.skills)
   function computeCatProcessScores(answers) {
     const sc = {};
     CAT_PROCESS_ORDER.forEach(c => { sc[c] = { correct: 0, total: 0 }; });
@@ -612,7 +608,7 @@ export async function generateInformes() {
   // ═══════════════════════════════════════════════════════════════════════
   // DC map: 40 ítems (0-39) → codi DC
   // Font: taula de descriptors competencials del document de referència
-  // (CIEN_DC_MAP / INFO / ORDER imported from data/ct-2025-26.js)
+  // (CIEN_DC_MAP / INFO / ORDER: COMPETENCIES.ct.skills)
   function computeCienDcScores(answers) {
     const sc = {};
     CIEN_DC_ORDER.forEach(c => { sc[c] = { correct: 0, total: 0 }; });

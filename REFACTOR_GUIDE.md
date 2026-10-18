@@ -770,28 +770,20 @@ cp data/ct-2025-26.js  data/ct-2026-27.js
 | `CIEN_RANGES` | Update activity names and boundaries. |
 | `CIEN_DC_MAP` | Rewrite so `CIEN_DC_MAP[i]` holds the DC code for item `i`. Length must match `CIEN_ITEMS.length`. |
 
-### 4.5 Update imports in `data/competencies.js`, `js/reports.js` and `js/ai-recognizer.js`
+### 4.5 Update the imports in `data/competencies.js`
 
-Change **only the import paths** (nine lines across three files):
+Change **only the three import paths** at the top of `data/competencies.js`:
 
 ```js
-// data/competencies.js — change:
-import { CAT_ITEMS, CAT_RANGES }   from './cat-2026-27.js';   // was 2025-26
-import { MAT_DEFAULT_AMBITS }      from './mat-2026-27.js';   // was 2025-26
-import { CIEN_ITEMS, CIEN_RANGES } from './ct-2026-27.js';    // was 2025-26
-
-// js/reports.js — change:
-import { MAT_SENTIT_MAP, ... }    from '../data/mat-2026-27.js';
-import { CAT_PROCESS_MAP, ... }   from '../data/cat-2026-27.js';
-import { CIEN_DC_MAP, ... }       from '../data/ct-2026-27.js';
-
-// js/ai-recognizer.js — change (added after Phase 2):
-import { CAT_ITEMS, CAT_RANGES }   from '../data/cat-2026-27.js';
-import { MAT_DEFAULT_AMBITS }      from '../data/mat-2026-27.js';
-import { CIEN_ITEMS, CIEN_RANGES } from '../data/ct-2026-27.js';
+import * as CAT  from './cat-2026-27.js';   // was 2025-26
+import * as MAT  from './mat-2026-27.js';   // was 2025-26
+import * as CIEN from './ct-2026-27.js';    // was 2025-26
 ```
 
-No other files need to change.
+No other files need to change. *(Until 2026-10-18, `js/reports.js` and `js/ai-recognizer.js`
+also imported the year files directly, so nine lines in three files had to change. They now
+read everything through `COMPETENCIES`: `getItems()`, `getRanges()`, `defaultAmbits` and
+`skills` — `{ map, info, order }` for the per-skill tables.)*
 
 ---
 
@@ -880,7 +872,7 @@ No circular dependencies are permitted. `state.js` must import from nothing else
 
 The following patterns are explicitly prohibited in the refactored code:
 
-1. **Direct import of year-data files (`cat-YYYY-YY.js`, `mat-YYYY-YY.js`, `ct-YYYY-YY.js`) from any module other than `competencies.js` and `reports.js`.** Every other module — including `grid.js` and `render.js` — accesses items, ranges and ambits through the `COMPETENCIES` registry or via state setters. `reports.js` is the exception because its `compute*Scores` functions need the named MAP arrays. **Note:** `ai-recognizer.js`, added after the refactor, breaks this rule (it imports `cat-`, `mat-` and `ct-2025-26.js` directly), so it must also be updated when the year changes.
+1. **Direct import of year-data files (`cat-YYYY-YY.js`, `mat-YYYY-YY.js`, `ct-YYYY-YY.js`) from any module other than `competencies.js`.** Every other module — including `grid.js`, `render.js`, `reports.js` and `ai-recognizer.js` — accesses items, ranges, ambits and skill maps through the `COMPETENCIES` registry or via state setters. *(Until 2026-10-18, `reports.js` and `ai-recognizer.js` were exceptions; the registry's `skills` field removed the need.)*
 2. **Direct mutation of `state.js` exports from outside the module** — only `state.js`'s own setters may change state. (Other modules import getters and setters; a `let` re-export is read-only.)
 3. **Any `var` declarations** — use `const`/`let` throughout.
 4. **`onclick="..."` inline handlers in HTML** — replace with `addEventListener` calls in the relevant JS module.
