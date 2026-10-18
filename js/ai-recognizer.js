@@ -173,10 +173,17 @@ function _ensureControlsPopulated() {
 }
 
 // Reflecteix al UI quin proveïdor s'està utilitzant: canvia placeholder i label.
+// Consell per protegir la clau, segons el proveïdor del model triat.
+const KEY_ADVICE = {
+  google: "Recomanat: a Google Cloud Console (APIs i serveis → Credencials), restringeix la clau a la «Generative Language API» i al domini d'aquesta pàgina, i posa un pressupost amb alertes al projecte.",
+  anthropic: "Recomanat: fes servir una clau només per a aquesta eina, dins d'un espai de treball (workspace) amb límit de despesa a console.anthropic.com. Si mai queda exposada, esborra-la i crea'n una de nova.",
+};
+
 function _updateApiKeyHint() {
   const sel = document.getElementById('ai-rec-model');
   const inp = document.getElementById('ai-rec-apikey');
   const lbl = document.getElementById('ai-rec-apikey-label');
+  const adv = document.getElementById('ai-rec-key-advice');
   if (!sel || !inp) return;
   const info = _modelInfo(sel.value || DEFAULT_MODEL);
   if (info.provider === 'google') {
@@ -186,6 +193,7 @@ function _updateApiKeyHint() {
     inp.placeholder = 'sk-ant-api03-...';
     if (lbl) lbl.textContent = "API Key d'Anthropic (Claude)";
   }
+  if (adv) adv.textContent = KEY_ADVICE[info.provider === 'google' ? 'google' : 'anthropic'];
 }
 
 export function closeAiRecognizer() {
