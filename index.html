@@ -28,6 +28,7 @@
         <button class="dd-item" id="btn-correct" disabled>📊&nbsp; Corregir i elaborar informes</button>
         <div class="dd-sep"></div>
         <button class="dd-item" id="dd-omr">🔎&nbsp; Lectura òptica dels fulls escanejats</button>
+        <button class="dd-item" id="dd-simulador">🧪&nbsp; Simulador (fulls inventats)</button>
         <button class="dd-item" id="dd-ai-recognizer">🤖&nbsp; Reconeixement amb IA (cal clau d'API)</button>
         <div class="dd-sep"></div>
         <button class="dd-item" id="dd-import-xlsx">📂&nbsp; Carregar dades</button>
@@ -243,7 +244,18 @@
           Tria el PDF o les imatges: el programa troba les caselles, llegeix les respostes i t'ensenya, d'una en una, les que no veu clares. Després pots posar el nom de cada full i passar els alumnes a la graella.<br>
           No fa servir cap IA ni cap clau, i els fulls no surten d'aquest navegador.<br>
           Escaneja'ls en <strong>escala de grisos</strong>, a 200 ppp o més. En blanc i negre pur es perden els traços fluixos.<br>
-          Segueix les instruccions del full: compta la casella amb una X; una casella plena és una resposta anul·lada; i plena i encerclada, una de recuperada.
+          Segueix les instruccions del full: compta la casella amb una X (un tic també s'entén); una casella plena és una resposta anul·lada; i plena i encerclada, una de recuperada.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          Puc provar la lectura òptica sense tenir cap full?
+          <span class="faq-chevron">▼</span>
+        </button>
+        <div class="faq-a">
+          Sí: <strong>Accions → Simulador (fulls inventats)</strong>. Tries quins llocs dubtosos hi vols (dues creus, una creu molt fluixa, un full mig tapat…), i el programa dibuixa els fulls, els llegeix com si els haguessis escanejat i et consulta els dubtes.<br>
+          Al resum et diu què hi havia posat a cada full i si t'ho ha consultat.
         </div>
       </div>
 
@@ -423,12 +435,39 @@
         <b>📄 Triar els fulls escanejats</b>
         <span>PDF, JPG o PNG. En pots triar uns quants alhora, o arrossegar-los aquí.</span>
       </button>
+      <button class="btn" id="omr-btn-simula">🧪 Simulador: provar-ho amb fulls inventats</button>
       <p class="omr-error" id="omr-error" role="alert"></p>
       <ul class="omr-consells">
         <li>Tens oberta <b id="omr-prova"></b>. Si els fulls són d'una altra competència, t'avisaré.</li>
         <li>Escaneja'ls en <b>escala de grisos</b>, no en blanc i negre, a 200 ppp o més. Els dorsos no fan nosa.</li>
         <li>Tot passa en aquest navegador. Els fulls no s'envien enlloc.</li>
       </ul>
+    </section>
+
+    <!-- 1 bis · el simulador: fulls inventats (js/omr/simulador.js) -->
+    <section id="omr-simula" hidden>
+      <p>
+        Faré uns quants fulls inventats i els llegiré com si els haguessis escanejat. Tria quins llocs dubtosos
+        hi vols, i veuràs com et demano que els confirmis.
+      </p>
+      <div class="omr-sim-tria">
+        <label>Fulls <select id="omr-sim-n"><option>5</option><option selected>10</option><option>25</option></select></label>
+        <label>De cada mena de dubte, fins a <select id="omr-sim-quants"><option selected>1</option><option>2</option><option>3</option></select></label>
+      </div>
+      <fieldset class="omr-sim-menes">
+        <legend>Llocs dubtosos</legend>
+        <div id="omr-sim-menes"></div>
+        <div class="omr-peu">
+          <button class="btn" id="omr-sim-tots">Marcar-los tots</button>
+          <button class="btn" id="omr-sim-cap">Cap: fulls sense dubtes</button>
+        </div>
+      </fieldset>
+      <label class="omr-sim-mes"><input type="checkbox" id="omr-sim-correccions" checked> Posar-hi també tics i correccions ben fetes, que no són cap dubte</label>
+      <p class="omr-error" id="omr-sim-error" role="alert"></p>
+      <div class="omr-peu">
+        <button class="btn pri omr-gran" id="omr-sim-fes">🧪 Fer la simulació</button>
+        <button class="btn omr-gran" id="omr-sim-torna">← Llegir fulls de debò</button>
+      </div>
     </section>
 
     <!-- 2 · lectura en marxa -->
@@ -442,9 +481,14 @@
     <section id="omr-resum" hidden>
       <h2 id="omr-resum-titol"></h2>
       <p id="omr-resum-sub"></p>
+      <div id="omr-simulacio" hidden></div>
       <div class="omr-botons">
         <button class="btn pri omr-gran" id="omr-btn-revisa"></button>
         <button class="btn omr-gran" id="omr-btn-noms"></button>
+      </div>
+      <div id="omr-lleus" hidden>
+        <span id="omr-lleus-text"></span>
+        <button class="btn" id="omr-btn-lleus">Mirar-los també →</button>
       </div>
       <div class="omr-botons" id="omr-carrega"></div>
       <p class="omr-ajuda" id="omr-carrega-nota"></p>

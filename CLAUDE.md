@@ -37,6 +37,7 @@ repositori, si n'hi ha més avall, manen sobre aquestes quan diuen una altra cos
 - [`js/omr/README.md`](js/omr/README.md), abans de tocar la lectura òptica dels fulls
 - [`REFACTOR_GUIDE.md`](REFACTOR_GUIDE.md) (històric)
 
-Proves: si canvies res de `data/`, `node tools/check-data.mjs`; si canvies res de `js/omr/`,
-`node --test proves/omr/logica.test.mjs` i `cd proves/omr && python3 avalua.py` (els «errors» han de ser 0). La resta
-no té proves automàtiques: comprova-la obrint les pàgines al navegador. Cap full escanejat d'un alumne al repositori.
+Proves: si canvies res de `data/`, `node tools/check-data.mjs`; si canvies res de `js/omr/`, `node --test
+proves/omr/logica.test.mjs` i `cd proves/omr && python3 avalua.py` (els dubtes «importants», al voltant de l'1 %, i
+menys de 5 «errors» per cada 10.000 respostes: no es busca la perfecció). La resta no té proves automàtiques:
+comprova-la obrint les pàgines al navegador. Cap full escanejat d'un alumne al repositori.

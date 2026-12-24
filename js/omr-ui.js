@@ -17,7 +17,7 @@
 // queda cada full, a js/omr/revisio.js. Aquí només hi ha pantalla.
 // ═══════════════════════════════════════════════════════════════════════
 
-import { EDITIONS, getEdition, optionCounts } from '../data/competencies.js';
+import { COMPETENCIES, EDITIONS, getEdition, optionCounts } from '../data/competencies.js';
 import {
   getAiLog,
   getAnswerKey,
@@ -38,7 +38,15 @@ import {
   setStuOrder,
   setStuPages,
 } from './state.js';
-import { getItemLabel, getItemType, getQ, render, valDisplay } from './render.js';
+import {
+  getAmbitRanges,
+  getItemBinLabels,
+  getItemLabel,
+  getItemType,
+  getQ,
+  render,
+  valDisplay,
+} from './render.js';
 import { getKeyCfg, normalizeKey, displayKey } from './keyboard.js';
 import { forgetKey } from './key-editor.js';
 import { openDocument, pageOf } from './pdf-viewer.js';
@@ -48,11 +56,15 @@ import { showToast } from './ui.js';
 import { creaLector } from './omr/client.js';
 import { obreFitxers, dibuixa, pixels } from './omr/pagines.js';
 import { MOSTRA, miraMostra, mostra } from './omr/sessio.js';
+import { compara } from './omr/paper.js';
+import { MENES, fesFulls } from './omr/simulador.js';
+import { LLEU } from './omr/marques.js';
 import { llegeixLlista, perOrdre, salta, suggereix } from './omr/llista.js';
 import {
   compta,
   creaFull,
   dubtes,
+  dubtesLleus,
   perCarregar,
   registre,
   repetits,
@@ -70,6 +82,8 @@ let llista = []; //    noms de la classe, si se n'ha enganxat la llista
 let marxa = 0; //      número de la lectura en curs: canvia si s'anul·la
 let cua = []; //       dubtes que s'estan revisant
 let pos = 0;
+
+let simulacio = null; // si els fulls són del simulador, com n'ha anat la comprovació
 
 const $ = (id) => document.getElementById(id);
 /** Crea un element: el('button', { className: 'btn', onclick }, 'Text', altreElement) */
@@ -90,20 +104,22 @@ function enumera(noms, max = 12) {
 }
 
 // ─── Obrir, tancar i canviar de pas ──────────────────────────────────
-const PASSOS = ['tria', 'llegint', 'resum', 'revisa', 'noms'];
+const PASSOS = ['tria', 'simula', 'llegint', 'resum', 'revisa', 'noms'];
 const pasActual = () => PASSOS.find((p) => !$(`omr-${p}`).hidden);
 function pas(nom) {
   for (const p of PASSOS) $(`omr-${p}`).hidden = p !== nom;
   $('omr-box').dataset.pas = nom; // l'amplada de la finestra depèn del pas
   $('omr-box').scrollTop = 0;
   $('omr-btn-close').disabled = nom === 'llegint';
+  if (nom === 'simula') $('omr-titol').textContent = '🧪 Simulador · fulls inventats';
+  if (nom === 'tria') $('omr-titol').textContent = '🔎 Lectura òptica dels fulls';
 }
 
 export function openOmr() {
   closeModal();
   $('omr-overlay').classList.remove('off');
   if (pasActual() === 'llegint') return;
-  if (fulls.length) return pintaResum();
+  if (fulls.length && !simulacio) return pintaResum();
   $('omr-prova').textContent = provesConegudes()[0].nom;
   pas('tria');
   $('omr-btn-tria').focus();
@@ -141,15 +157,15 @@ function progres(text, fet, total) {
   $('omr-barra').style.width = `${total ? Math.round((100 * fet) / total) : 0}%`;
 }
 
-async function llegeix(fitxers) {
-  if (!fitxers.length) return;
-  if (
-    fulls.some(compta) &&
-    !confirm(
-      'La lectura que has fet no és a la graella, i es perdrà.\n\nVols començar-ne una altra?',
-    )
-  )
-    return;
+/** Una lectura de debò que no s'ha carregat es perdria; una simulació, tant hi fa. */
+const potComencar = () =>
+  !!simulacio ||
+  !fulls.some(compta) ||
+  confirm('La lectura que has fet no és a la graella, i es perdrà.\n\nVols començar-ne una altra?');
+
+/** veritat: només si els fulls són del simulador, què hi ha a cada un. */
+async function llegeix(fitxers, veritat = null) {
+  if (!fitxers.length || (!veritat && !potComencar())) return;
   const jo = ++marxa;
   const viu = () => {
     if (jo !== marxa) throw new Anullada();
@@ -169,6 +185,8 @@ async function llegeix(fitxers) {
     doc = d;
     proves = P;
     ({ formes, fulls } = r);
+    simulacio = veritat && comprova(veritat);
+    if (veritat) fulls.forEach((f, i) => (f.alumne = `Simulat ${i + 1}`));
     pintaResum();
   } catch (e) {
     if (e instanceof Anullada) return;
@@ -318,11 +336,149 @@ function aJpeg({ w, h, d }) {
   );
 }
 
+// ─── Simulador ───────────────────────────────────────────────────────
+/** Fulls inventats (js/omr/simulador.js) que passen pel mateix lector, per veure com es consulten els dubtes. */
+export function openSimulador() {
+  openOmr();
+  const p = pasActual();
+  if (p === 'llegint' || (simulacio && p !== 'tria')) return;
+  if (simulacio && fulls.length) return pintaResum();
+  pasSimula();
+}
+function pasSimula() {
+  $('omr-sim-error').textContent = '';
+  pas('simula');
+  $('omr-sim-fes').focus();
+}
+
+const casellesSim = () => [...$('omr-sim-menes').querySelectorAll('input')];
+
+/** La prova que hi ha oberta, com la dibuixa el simulador. */
+function provaOberta() {
+  return {
+    titol: provesConegudes()[0].nom,
+    blocs: getAmbitRanges().map(({ name, start, end }) => ({ nom: name, start, end })),
+    items: optionCounts(COMPETENCIES[getCurrentCompetencyId()]).map((n, q) => ({
+      etiqueta: getItemLabel(q),
+      tipus: getItemType(q),
+      opcions: n,
+      bin: getItemBinLabels(q),
+    })),
+  };
+}
+
+async function simula() {
+  if (!potComencar()) return;
+  const jo = ++marxa;
+  const n = +$('omr-sim-n').value;
+  $('omr-sim-error').textContent = '';
+  pas('llegint');
+  try {
+    const { fitxers, veritat } = await fesFulls({
+      prova: provaOberta(),
+      n,
+      menes: casellesSim()
+        .filter((c) => c.checked)
+        .map((c) => c.value),
+      quants: +$('omr-sim-quants').value,
+      correccions: $('omr-sim-correccions').checked,
+      progres: async (i) => {
+        progres(`Fent el full simulat ${i + 1} de ${n}`, i, n);
+        await new Promise((ok) => setTimeout(ok)); // que es pugui pintar la barra i anul·lar
+        if (jo !== marxa) throw new Anullada();
+      },
+    });
+    if (jo !== marxa) return;
+    await llegeix(fitxers, veritat);
+  } catch (e) {
+    if (e instanceof Anullada) return;
+    console.error('[OMR]', e);
+    $('omr-sim-error').textContent = e.message;
+    pas('simula');
+  }
+}
+
+/** Abans que ningú revisi res: què hi havia als fulls i què n'ha demanat el lector. */
+function comprova(veritat) {
+  const full = (v) => fulls.find((f) => f.nom === v.nom);
+  const nivell = (f, q) => (f.motius[q] ? (f.motius[q] & LLEU ? 1 : 2) : 0);
+  const demana = (v, d) => {
+    const f = full(v);
+    if (f.estat === 'perdut') return 2;
+    if (d.lloc === 'resposta') return nivell(f, d.q);
+    return 0;
+  };
+  const llegit = (v, q) => {
+    const f = full(v);
+    return f.estat === 'llegit' ? { valor: f.respostes[q], dubte: nivell(f, q) } : null;
+  };
+  return compara(veritat, demana, llegit);
+}
+
+/** La llista de comprovació, al resum. */
+function pintaSimulacio() {
+  const caixa = $('omr-simulacio');
+  caixa.hidden = !simulacio;
+  $('omr-btn-nova').textContent = simulacio ? 'Fer una altra simulació' : 'Llegir uns altres fulls';
+  $('omr-titol').textContent = simulacio
+    ? '🧪 Simulador · fulls inventats'
+    : '🔎 Lectura òptica dels fulls';
+  if (!simulacio) return;
+  const { dubtes: D, respostes, errors, demes } = simulacio;
+  // De cada lloc dubtós: 3 el consulta sempre, 2 és dels poc importants, 1 l'ha llegit bé tot sol, 0 se li ha escapat
+  const com = (d) => (d.vist ? d.vist + 1 : +d.be);
+  const [mal, sol, lleus, tots] = [0, 1, 2, 3].map((n) => D.filter((d) => com(d) === n).length);
+  const que = ({ mena }) => MENES.find((m) => m.id === mena).exemple;
+  const on = (d) => (d.lloc === 'resposta' ? `pregunta ${getItemLabel(d.q)}: ` : '');
+  const COM = [
+    ['✗', ' — llegit malament, i no t’avisa', 'mal'],
+    ['·', ' — l’ha llegit bé sense preguntar', ''],
+    ['◦', ' — poc important, només si el demanes', ''],
+    ['✓', '', ''],
+  ];
+  const fila = (d) => {
+    const [signe, cua, className] = COM[com(d)];
+    return el('li', { className }, `${signe} ${d.nom} · ${on(d)}${que(d)}${cua}`);
+  };
+  const llocs = plural(D.length, 'lloc dubtós', 'llocs dubtosos');
+  const repartits = enumera(
+    [
+      tots && `te’n consulta ${tots}`,
+      lleus && `en deixa ${lleus} com a poc ${lleus === 1 ? 'important' : 'importants'}`,
+      sol && `en llegeix bé ${sol} sense preguntar`,
+      mal && `se n’hi escapen ${mal}`,
+    ].filter(Boolean),
+  );
+  const frases = [
+    !D.length
+      ? 'No hi he posat cap lloc dubtós.'
+      : tots === D.length
+        ? `Hi he posat ${llocs} i el lector te’ls consulta tots.`
+        : `Hi he posat ${llocs}: el lector ${repartits}.`,
+    demes &&
+      `També dubta de ${plural(demes, 'resposta que era clara', 'respostes que eren clares')}.`,
+    errors
+      ? `S’ha equivocat sense avisar en ${plural(errors, 'resposta', 'respostes')} de ${respostes.toLocaleString('ca')}.`
+      : `De les ${respostes.toLocaleString('ca')} respostes llegides, cap no és equivocada sense avisar-te.`,
+  ].filter(Boolean);
+  caixa.replaceChildren(
+    el('p', null, frases.join(' ')),
+    D.length > 0 &&
+      el(
+        'details',
+        null,
+        el('summary', null, 'Veure què hi havia a cada full'),
+        el('ul', null, ...D.map(fila)),
+      ),
+  );
+}
+
 // ─── Resum ───────────────────────────────────────────────────────────
 function pintaResum() {
   const actius = fulls.filter(compta);
   const n = actius.length;
   const D = dubtes(fulls);
+  const L = dubtesLleus(fulls);
   const quants = (tipus) => D.filter((d) => d.tipus === tipus).length;
   const [nr, nb, np] = ['resposta', 'paper', 'pagina'].map(quants);
   const cal = [
@@ -333,7 +489,8 @@ function pintaResum() {
   $('omr-resum-titol').textContent = plural(n, 'full llegit', 'fulls llegits');
   $('omr-resum-sub').textContent = cal.length
     ? `Cal que miris ${enumera(cal)}.`
-    : 'No queda cap dubte per revisar.';
+    : `No queda cap dubte${L.length ? ' important' : ''} per revisar.`;
+  pintaLleus(L, D.length);
 
   const revisar = $('omr-btn-revisa');
   revisar.hidden = !D.length;
@@ -355,7 +512,8 @@ function pintaResum() {
     ...(ja
       ? [
           el('p', null, `A la graella ja hi ha ${plural(ja, 'alumne', 'alumnes')}.`),
-          boto(`Afegir-hi ${ells}`, true, !D.length),
+          // els alumnes inventats no s'han de barrejar amb els de debò
+          ...(simulacio ? [] : [boto(`Afegir-hi ${ells}`, true, !D.length)]),
           boto(`Substituir-los per ${ells}`, false, false),
         ]
       : [boto(`Passar ${ells} a la graella`, false, !D.length)]),
@@ -369,7 +527,21 @@ function pintaResum() {
   const A = avisos();
   $('omr-avisos').replaceChildren(...A.map((a) => el('li', null, ...a)));
   $('omr-avisos').hidden = !A.length;
+  pintaSimulacio();
   pas('resum');
+}
+
+/** Els dubtes poc importants no es demanen: s'ofereixen. */
+function pintaLleus(L, importants) {
+  const n = plural(L.length, 'dubte menys important', 'dubtes menys importants');
+  const [crec, boto] =
+    L.length === 1
+      ? ['l’he llegit bé: si no el mires, val com està', 'Mirar-lo']
+      : ['els he llegit bé: si no els mires, valen com estan', 'Mirar-los'];
+  $('omr-lleus').hidden = !L.length;
+  $('omr-lleus-text').textContent =
+    `${importants ? 'A part, hi' : 'Hi'} ha ${n}. Crec que ${crec}.`;
+  $('omr-btn-lleus').textContent = `${boto} també →`;
 }
 
 /** El que convé saber dels fulls encara que no calgui decidir res. Cada avís és una llista de textos i elements. */
@@ -517,11 +689,12 @@ function oblida() {
   formes = [];
   fulls = [];
   cua = [];
+  simulacio = null;
 }
 
 // ─── Revisió ─────────────────────────────────────────────────────────
-function revisa() {
-  cua = dubtes(fulls);
+function revisa(lleus = false) {
+  cua = lleus ? dubtesLleus(fulls) : dubtes(fulls);
   pos = 0;
   if (!cua.length) return pintaResum();
   pas('revisa');
@@ -905,6 +1078,25 @@ function tecla(e) {
 
 // ─── Esdeveniments ───────────────────────────────────────────────────
 export function initOmrListeners() {
+  $('omr-sim-menes').replaceChildren(
+    ...MENES.map((m) =>
+      el(
+        'label',
+        null,
+        el('input', { type: 'checkbox', value: m.id, checked: true }),
+        ` ${m.text}`,
+      ),
+    ),
+  );
+  $('omr-sim-tots').addEventListener('click', () =>
+    casellesSim().forEach((c) => (c.checked = true)),
+  );
+  $('omr-sim-cap').addEventListener('click', () =>
+    casellesSim().forEach((c) => (c.checked = false)),
+  );
+  $('omr-sim-fes').addEventListener('click', simula);
+  $('omr-btn-simula').addEventListener('click', pasSimula);
+  $('omr-sim-torna').addEventListener('click', () => pas('tria'));
   const fitxers = $('omr-files');
   $('omr-btn-tria').addEventListener('click', () => fitxers.click());
   fitxers.addEventListener('change', () => {
@@ -937,8 +1129,9 @@ export function initOmrListeners() {
     fulls.length ? pintaResum() : pas('tria');
   });
   $('omr-btn-close').addEventListener('click', closeOmr);
-  $('omr-btn-nova').addEventListener('click', () => pas('tria'));
-  $('omr-btn-revisa').addEventListener('click', revisa);
+  $('omr-btn-nova').addEventListener('click', () => (simulacio ? pasSimula() : pas('tria')));
+  $('omr-btn-revisa').addEventListener('click', () => revisa());
+  $('omr-btn-lleus').addEventListener('click', () => revisa(true));
   $('omr-btn-noms').addEventListener('click', obreNoms);
   $('omr-btn-enrere').addEventListener('click', () => mou(-1));
   $('omr-btn-endavant').addEventListener('click', () => mou(1));
@@ -946,7 +1139,7 @@ export function initOmrListeners() {
   $('omr-noms-surt').addEventListener('click', pintaResum);
   document.addEventListener('keydown', tecla);
   window.addEventListener('beforeunload', (e) => {
-    if (!fulls.some(compta)) return;
+    if (simulacio || !fulls.some(compta)) return;
     e.preventDefault();
     e.returnValue = '';
   });

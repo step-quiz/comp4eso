@@ -4,18 +4,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EDITIONS, optionCounts } from '../../data/competencies.js';
-import { reconeix } from '../../js/omr/formulari.js';
+import { reconeix, resultat } from '../../js/omr/formulari.js';
 import { llegeixLlista, perOrdre, salta, suggereix } from '../../js/omr/llista.js';
 import {
   creaFull,
   dubtes,
+  dubtesLleus,
   perCarregar,
   registre,
   repetits,
   textMotiu,
   trobaPerduts,
 } from '../../js/omr/revisio.js';
+import { LLEU, coberta, forma as formaDe, repassa, taca } from '../../js/omr/marques.js';
+import { atzar, compara, contesta, reparteix } from '../../js/omr/paper.js';
 import { miraMostra, mostra } from '../../js/omr/sessio.js';
+import { MENES } from '../../js/omr/simulador.js';
 
 const full = (pag, text, motius = {}, mes = {}) =>
   creaFull(
@@ -227,4 +231,230 @@ test('omplir per ordre, i saltar qui no ha entregat el full', () => {
   assert.deepEqual(salta(noms, 1, L), ['a', 'c', 'd', 'e']);
   assert.deepEqual(salta(salta(noms, 1, L), 3, L), ['a', 'c', 'd', '']);
   assert.deepEqual(perOrdre(L, 7).slice(4), ['e', '', '']);
+});
+
+// ─── La forma de les marques i el simulador ──────────────────────────
+/** La imatge d'una casella (80 × 80) amb uns quants traços rectes. Les coordenades van de −1 a 1, de marc a marc. */
+function casella(traços, gruix = 1.5) {
+  const t = new Uint8Array(6400);
+  for (const [x0, y0, x1, y1] of traços)
+    for (let k = 0; k <= 80; k++) {
+      const [x, y] = [x0 + ((x1 - x0) * k) / 80, y0 + ((y1 - y0) * k) / 80].map(
+        (v) => 40 + 12.9 * v,
+      );
+      for (let j = 0; j < 80; j++)
+        for (let i = 0; i < 80; i++) if (Math.hypot(i - x, j - y) < gruix) t[j * 80 + i] = 200;
+    }
+  return t;
+}
+const X = [
+  [-1.1, -1.1, 1.1, 1.1],
+  [-1.1, 1.1, 1.1, -1.1],
+];
+const TIC = [
+  [-0.8, -0.1, -0.2, 0.75],
+  [-0.2, 0.75, 1.2, -1.1],
+];
+const RATLLA = [X[1]];
+const GARGOT = [-0.8, -0.4, 0, 0.4, 0.8].flatMap((x) => [
+  [x - 0.3, 1, x + 0.3, -1],
+  [x + 0.3, -1, x + 0.1, 1],
+]);
+
+test('una X, un tic i una ratlla es distingeixen per com s’escampen', () => {
+  const mida = (traços) => formaDe(casella(traços), 0, 80).amplada;
+  assert.ok(mida(X) > 0.9);
+  assert.ok(mida(TIC) > 0.28 && mida(TIC) < 0.62, `tic ${mida(TIC)}`);
+  assert.ok(mida(RATLLA) < 0.28, `ratlla ${mida(RATLLA)}`);
+  assert.equal(mida([]), 0);
+  const petita = X.map((t) => t.map((v) => 0.5 * v + 0.2)); // una X petita i descentrada també és una X
+  assert.ok(mida(petita) > 0.9);
+  assert.equal(taca(casella(X), 0, 80), false);
+  assert.equal(taca(casella([[-0.5, -1, -0.5, 1]], 7), 0, 80), true); // mitja casella plena
+});
+
+/** La lectura d'una fila. caselles: [traços, estat, probabilitat que ho sigui]. */
+function fila(
+  v,
+  motiu,
+  caselles,
+  { p = 1, recupera = false, rodones = true, gruix = 1.5, k = 1 } = {},
+) {
+  const tinta = new Uint8Array(6400 * caselles.length);
+  const probs = new Float32Array(4 * caselles.length);
+  caselles.forEach(([traços, estat, prob = 1], b) => {
+    tinta.set(casella(traços, traços === PLENA ? 4 : gruix), 6400 * b);
+    probs[4 * b + estat] = prob;
+    probs[4 * b + ((estat + 1) % 4)] = 1 - prob;
+  });
+  const l = { estats: caselles.map(([, e]) => e), tinta, probs, boli: 1, bit1: false };
+  const r = repassa(l, { ini: 0, n: caselles.length, v, p, motiu }, { recupera, rodones, k });
+  const { [r.v]: lletra = r.v === -1 ? '_' : '!' } = [...'ABCDE'];
+  return [lletra, r.motiu & ~LLEU, !r.motiu ? 'segura' : r.motiu & LLEU ? 'lleu' : 'important'];
+}
+const PLENA = [-0.8, -0.4, 0, 0.4, 0.8].map((x) => [x, -1, x, 1]);
+const buida = [[], 0];
+
+test('la correcció que manen les instruccions no es consulta, encara que la casella plena estigui mal feta', () => {
+  assert.ok(coberta(casella(X), 0, 80) < 0.42 && coberta(casella(PLENA, 4), 0, 80) > 0.9);
+  assert.deepEqual(fila(1, 33, [[PLENA, 2, 0.8], [X, 1], buida]), ['B', 0, 'segura']);
+  assert.deepEqual(fila(0, 1, [[X, 1], buida]), ['A', 0, 'segura']);
+  assert.deepEqual(fila(0, 0, [[TIC, 1], buida]), ['A', 0, 'segura']); // un tic s'entén
+});
+
+test('dues creus són un dubte important; un gargot i una creu, un de lleu, i es proposa la creu', () => {
+  assert.deepEqual(fila(-2, 4, [buida, [X, 1], buida, [X, 1]]), ['!', 4, 'important']);
+  assert.deepEqual(fila(-2, 4, [[GARGOT, 1], [X, 1], buida]), ['B', 4, 'lleu']);
+});
+
+test('una casella plena i cap creu nova: al Cangur és en blanc i prou; a 4t, un dubte lleu, per si hi ha una rodona', () => {
+  assert.deepEqual(fila(-1, 3, [[PLENA, 2], buida]), ['_', 0, 'segura']);
+  assert.deepEqual(fila(-1, 2, [[PLENA, 2], buida], { recupera: true }), ['_', 2, 'lleu']);
+  assert.deepEqual(fila(-1, 2, [[PLENA, 2], buida], { recupera: true, rodones: false }), [
+    '_',
+    2,
+    'important',
+  ]);
+  assert.deepEqual(
+    fila(-1, 2, [
+      [PLENA, 3],
+      [PLENA, 2],
+    ]),
+    ['_', 0, 'segura'],
+  ); // encerclada: al Cangur no val
+});
+
+test('una sola casella molt carregada es consulta; si és gairebé plena, es proposa que està anul·lada', () => {
+  assert.deepEqual(fila(0, 33, [[PLENA, 1, 0.8], buida]), ['_', 35, 'important']);
+  const gruixuda = coberta(casella(X, 3.2), 0, 80);
+  assert.ok(gruixuda > 0.6 && gruixuda < 0.75, `coberta ${gruixuda}`);
+  assert.deepEqual(fila(0, 32, [[X, 1], buida], { gruix: 3.2 }), ['A', 32, 'lleu']);
+  assert.deepEqual(fila(0, 33, [[X, 1, 0.9], buida], { gruix: 3.2 }), ['A', 33, 'important']);
+});
+
+test('a les caselles petites dels fulls antics, el mateix bolígraf ocupa més lloc', () => {
+  assert.deepEqual(fila(0, 32, [[X, 1], buida], { gruix: 3.2, k: 1.2 }), ['A', 0, 'segura']);
+  const molta = coberta(casella(X, 5.7), 0, 80);
+  assert.ok(molta > 0.9 && molta < 0.97, `coberta ${molta}`);
+  assert.deepEqual(fila(-1, 2, [[X, 2], buida], { gruix: 5.7 }), ['_', 0, 'segura']);
+  assert.deepEqual(fila(-1, 2, [[X, 2], buida], { gruix: 5.7, k: 1.2 }), ['_', 2, 'important']); // pot ser una creu
+  assert.deepEqual(fila(-1, 2, [[PLENA, 2], buida], { k: 1.2 }), ['_', 0, 'segura']);
+});
+
+test('un tros de rodona de la fila del costat no passa per una resposta sense dir res', () => {
+  const arc = [-0.6, -0.3, 0, 0.3].map((x) => [x, -0.75 + x * x, x + 0.3, -0.75 + (x + 0.3) ** 2]);
+  assert.deepEqual(fila(0, 0, [[arc, 1], buida]), ['A', 64, 'lleu']);
+});
+
+test('un puntet no és cap marca, i poca certesa o una marca fluixa sí que són un dubte important', () => {
+  assert.deepEqual(fila(-1, 1, [[[[0, 0, 0, 0]], 0, 0.93], buida]), ['_', 0, 'segura']);
+  assert.deepEqual(fila(0, 1, [[TIC, 1, 0.9], buida], { p: 0.9 }), ['A', 1, 'important']);
+  assert.deepEqual(fila(0, 9, [[X, 1, 0.95], buida]), ['A', 9, 'important']);
+});
+
+test('una ratlla entre moltes creus es consulta com a dubte lleu; si l’alumne ho fa sempre, no', () => {
+  const lectura = (T) => {
+    const tinta = new Uint8Array(6400 * T.length);
+    const probs = new Float32Array(4 * T.length);
+    T.forEach((t, b) => {
+      tinta.set(casella(t), 6400 * b);
+      probs[4 * b + 1] = 1;
+    });
+    const files = T.map(() => ({ v: 0, p: 1, motiu: 0 }));
+    const F = { files: T.map((_, ini) => ({ ini, n: 1 })), caselles: T.map(() => ({})) };
+    const l = { files, estats: T.map(() => 1), tinta, probs, marcs: [], boli: 1, bit1: false };
+    return resultat(F, l);
+  };
+  assert.deepEqual(lectura([X, RATLLA, X, X, X, X]).motius, [0, 64 | LLEU, 0, 0, 0, 0]);
+  const r = lectura([RATLLA, TIC, RATLLA, RATLLA, X, X]);
+  assert.deepEqual([r.noCreus, r.motius], [4, [0, 0, 0, 0, 0, 0]]);
+});
+
+test('els dubtes lleus no es demanen ni queden marcats, i es poden mirar a part', () => {
+  const f = full(1, 'ABCD_', { 1: 4, 2: 64 | LLEU, 3: 33 | LLEU });
+  assert.deepEqual(
+    dubtes([f]).map((d) => d.q),
+    [1],
+  );
+  assert.deepEqual(
+    dubtesLleus([f]).map((d) => d.q),
+    [2, 3],
+  );
+  assert.deepEqual(perCarregar([f]).flags[1], [null, 2, null, null, null]);
+  f.vist.add(2);
+  assert.deepEqual(
+    dubtesLleus([f]).map((d) => d.q),
+    [3],
+  );
+  assert.equal(textMotiu(64 | LLEU), 'Només s’hi veu una ratlla, no una creu.');
+  assert.equal(textMotiu(1 | LLEU), 'El lector no n’està prou segur.');
+});
+
+/** Un full de mentida que només apunta les marques que s'hi fan. */
+function paper(llavor) {
+  const marques = [];
+  return { r: atzar(llavor), marques, marca: (clau, tipus = 'x') => marques.push([clau, tipus]) };
+}
+
+test('el simulador: el mateix atzar dona els mateixos fulls, i cada mena surt els cops que toca', () => {
+  const menes = MENES.map(({ id, lloc }) => ({ id, lloc }));
+  const plans = () => reparteix(atzar(7), 25, 30, menes, 3);
+  assert.deepEqual(plans(), plans());
+  const P = plans();
+  const cops = (id) =>
+    P.reduce(
+      (s, f) =>
+        s +
+        (f.pagina === id) +
+        (f.id === id) +
+        [...f.respostes.values()].filter((m) => m === id).length,
+      0,
+    );
+  for (const { id } of menes) assert.equal(cops(id), 3, id);
+  for (const f of P) if (f.pagina) assert.equal(f.respostes.size + (f.id ? 1 : 0), 0); // un full tapat no porta res més
+  assert.equal(reparteix(atzar(1), 5, 30, menes, 3).filter((f) => f.pagina).length, 1);
+});
+
+test('el simulador diu la resposta de debò, i null quan ni una persona la sabria', () => {
+  const fa = (mena) => {
+    const p = paper(3);
+    const v = contesta(p, 0, 4, 1, mena);
+    return [v, p.marques.map(([clau, tipus]) => `${clau === '0|1' ? 'bona' : 'altra'} ${tipus}`)];
+  };
+  assert.deepEqual(fa('x'), ['B', ['bona x']]);
+  assert.deepEqual(fa('tic'), ['B', ['bona tic']]);
+  assert.deepEqual(fa('ratlla'), ['B', ['bona ratlla']]);
+  assert.deepEqual(fa('dues'), [null, ['bona x', 'altra x']]);
+  assert.deepEqual(fa('anullada'), ['_', ['bona x', 'bona plena']]);
+  assert.deepEqual(fa('corregida'), ['B', ['altra x', 'altra plena', 'bona x']]);
+  assert.deepEqual(fa('guixada'), ['B', ['altra x', 'altra gargot', 'bona x']]);
+  assert.deepEqual(fa('recuperada'), ['B', ['altra x', 'altra plena', 'bona encerclada']]);
+  assert.deepEqual(fa('encerclada'), ['_', ['bona encerclada']]);
+});
+
+test('la llista de comprovació compta el que s’ha demanat, el que no calia i el que s’ha llegit malament', () => {
+  const V = [
+    {
+      nom: 'a',
+      respostes: ['A', null, 'C', 'D'],
+      dubtes: [{ lloc: 'resposta', q: 1, mena: 'dues' }],
+    },
+    { nom: 'b', respostes: ['A', 'B', 'C', 'D'], dubtes: [{ lloc: 'pagina', mena: 'tapat' }] },
+  ];
+  const lectura = [
+    ['A', 0],
+    ['!', 2],
+    ['C', 2],
+    ['B', 1],
+  ];
+  const llegit = (v, q) => (v.nom === 'b' ? null : { valor: lectura[q][0], dubte: lectura[q][1] });
+  const r = compara(V, (v) => (v.nom === 'a' ? 2 : 0), llegit);
+  assert.deepEqual([r.respostes, r.errors, r.demes], [4, 1, 1]);
+  assert.deepEqual(
+    r.dubtes.map((d) => [d.nom, d.vist]),
+    [
+      ['a', 2],
+      ['b', 0],
+    ],
+  );
 });

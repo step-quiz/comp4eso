@@ -51,6 +51,7 @@ The key is printed as a **picture**: text extraction returns nothing for it. Ren
 5. Optical reader: nothing to configure. Check it by reading the official blank *Full de respostes* PDF from
    Accions → «Lectura òptica dels fulls escanejats». Expected: the right test, one sheet, every answer blank, no doubts. If it says that the
    sheet belongs to no known test, compare the rows it found with the item types: the number of boxes per row (4, 5 or 2) must match.
+   Then run Accions → «Simulador» with the new edition open: it draws the sheet from the data files, so labels, blocks and boxes can be checked at a glance.
 6. Commit, for example `Dades de la prova 2026-27: matemàtiques`. No `[skip ci]`-like tag.
 
 ## Adding a further edition (e.g. 2027-28)

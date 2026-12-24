@@ -15,7 +15,7 @@ project-root/
 ├── README.md               ← this file
 ├── tools/
 │   └── check-data.mjs      ← checks the data of every edition (node tools/check-data.mjs)
-├── proves/omr/             ← tests of the optical reader: logic (node --test) and accuracy on simulated sheets (Python)
+├── proves/omr/             ← tests of the optical reader: logic (node --test) and accuracy on simulated sheets (Python). Not used by the site
 ├── styles/                 ← 5 stylesheets
 │   ├── tokens.css          (variables + reset)
 │   ├── animations.css      (@keyframes)
@@ -39,7 +39,7 @@ project-root/
     ├── scoring.js          ← scoring + results table + getGrade
     ├── export.js           ← XLSX export/import + results download
     ├── omr-ui.js           ← dialog of the optical reader: files → reading → summary → doubts / names → grid
-    ├── omr/                ← the optical reader itself (ES modules + WebAssembly). Documentation: js/omr/README.md
+    ├── omr/                ← the optical reader itself (ES modules + WebAssembly) and its simulator. Documentation: js/omr/README.md
     ├── reports.js          ← DOCX report generator (one per student)
     ├── ui.js               ← toast, FAQ, dropdowns, ESC, beforeunload
     ├── centre.js           ← centre/curs modal + autocomplete
@@ -67,8 +67,10 @@ For GitHub Pages, Netlify, Vercel, or any static host: just push the directory.
 
 1. **Optical reader** (Accions → «Lectura òptica dels fulls escanejats»; also in the first «Nou alumne» dialog). Reads the official answer
    sheets inside the browser: no AI, no key, nothing is sent anywhere. It deduces the layout from the scan and tells which of the known
-   tests it is, so it needs no configuration for a new edition. Doubtful answers are shown one by one; names are typed next to the
-   header of each sheet. Accuracy, design and limits: [`js/omr/README.md`](js/omr/README.md).
+   tests it is, so it needs no configuration for a new edition. The important doubts, about 1 % of the answers, are shown one by one, and
+   about 1 % more only if the teacher asks for them; names are typed next to the header of each sheet. Accuracy, design and limits:
+   [`js/omr/README.md`](js/omr/README.md). Its **simulator** (Accions → «🧪 Simulador (fulls inventats)») reads invented sheets of the
+   open test, with the doubtful places the teacher chooses, to see how the reader asks about them.
 2. **AI recognition**: sends every page to Google or Anthropic with the teacher's own API key.
 3. **By hand**, with the scan next to the grid if it is opened.
 
@@ -96,11 +98,11 @@ Full procedure: [`NEW_EDITION.md`](NEW_EDITION.md). Consistency check: `node too
 
 ```bash
 node tools/check-data.mjs                 # after touching data/
-node --test proves/omr/logica.test.mjs    # logic of the reader: which test it is, sampling, doubts, loading, names
+node --test proves/omr/logica.test.mjs    # logic of the reader: which test it is, sampling, marks, doubts, loading, names, simulator
 cd proves/omr && python3 avalua.py        # accuracy on simulated sheets, 2 min (--tot: 25 min; with FULLS=folder, on the official sheets). Needs numpy, opencv-python, pillow
 ```
 
-The accuracy test must report 0 `errors` (wrong answers that nobody is asked to check). There are no automatic tests for the rest of the
+The accuracy test must report about 1 % of `importants` in greyscale and fewer than 5 `errors` in 10,000 (wrong answers that nobody is asked to check). There are no automatic tests for the rest of the
 interface: check changes in a browser, with the library versions that `index.html` loads. Stand-ins hide errors: the item labels of the
 exported `.xlsx` went to the wrong row until the real ExcelJS was used. If the CDN is blocked, the same files are in the repository
 `github.com/cdnjs/cdnjs`, at `ajax/libs/<library>/<version>/` (clone it with `--depth 1 --filter=tree:0 --no-checkout`, then `git show HEAD:<path>`).

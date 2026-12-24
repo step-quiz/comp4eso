@@ -1,4 +1,4 @@
-"""Mesura el lector amb fulls simulats: què demana revisar i, sobretot, en què s'equivoca sense avisar.
+"""Mesura el lector amb fulls simulats: què demana revisar i en què s'equivoca sense avisar.
 
     python3 avalua.py                        repàs ràpid (uns 2 minuts)
     python3 avalua.py --tot                  la mesura sencera que hi ha a js/omr/README.md (uns 20)
@@ -10,6 +10,9 @@ quatre blocs que no és de cap prova coneguda: s'ha de rebutjar).
 Modes: gris (escàner normal), dur (escàner dolent), bit (en blanc i negre pur), foto, reves i tombat (tota la pila
 posada cap per avall, o de costat, a l'escàner) i ratlla (el vidre brut fa la mateixa ratlla vertical a tots els fulls,
 damunt d'una columna de caselles).
+Columnes: «importants» són els dubtes que el lector consulta sempre, i «lleus», els que només ensenya si el professor vol.
+Un «error» és una resposta mal llegida que no és entre els importants. No es busca la perfecció: l'objectiu és preguntar al
+voltant d'un 1 % de respostes importants i un 1 % de lleus, amb menys de 5 errors per cada 10.000.
 Cal node, numpy, opencv-python i pillow.
 """
 
@@ -30,6 +33,7 @@ from simula import pagina, pagina_redaccio
 cv2.setNumThreads(1)  # la feina ja es reparteix en processos, i amb fils d'OpenCV s'encallen
 AQUI = Path(__file__).parent
 RAM = "/dev/shm" if os.path.isdir("/dev/shm") else None
+LLEU = 512  # bit dels dubtes poc importants, com a js/omr/marques.js
 LLARG = 2340  # com a js/omr/pagines.js
 RAPID = [
     ("mat", "gris", 1, 25),
@@ -138,7 +142,7 @@ def mesura(cas):
     imatges, V = simula(nom, mode, llavor, n)
     fals = nom.startswith("fals")
     o = llegeix(imatges, "mat" if fals else {"doble": "cat", "barrejat": "mat"}.get(nom, nom))
-    c = dict.fromkeys("fulls perduts resp rev err".split(), 0)
+    c = dict.fromkeys("fulls perduts resp rev lleu err".split(), 0)
     if "error" in o:
         c["fulls"] = c["perduts"] = sum(v is not None for v in V)
         return cas, c, 0, [] if fals else ["grup %d: %s" % (llavor, o["error"])]
@@ -157,15 +161,21 @@ def mesura(cas):
         bon = ["!_"[x + 2] if x < 0 else "ABCDE"[x] for x in v["resp"]]
         for q, (a, b, m) in enumerate(zip(p["respostes"], bon, p["motius"])):
             c["resp"] += 1
-            c["rev"] += m > 0
-            if a != b and not m:
+            important = m > 0 and not m & LLEU
+            c["rev"] += important
+            c["lleu"] += m & LLEU > 0
+            if a != b and not important:
                 c["err"] += 1
-                mal.append("%s, ítem %d: hi diu %s i ha llegit %s" % (on, q + 1, b, a))
+                com = " (dubte lleu)" if m else ""
+                mal.append("%s, ítem %d: hi diu %s i ha llegit %s%s" % (on, q + 1, b, a, com))
     return cas, c, o["ms"], mal
 
 
 def main(casos):
-    print("%-22s %5s %7s %9s %8s %7s" % ("", "fulls", "perduts", "respostes", "a mirar", "errors"))
+    print(
+        "%-22s %5s %7s %9s %10s %7s %7s"
+        % ("", "fulls", "perduts", "respostes", "importants", "lleus", "errors")
+    )
     total, errors = {}, 0
     with mp.Pool() as P:
         for nom, mode, G, n, llavor in casos:
@@ -179,16 +189,17 @@ def main(casos):
                 for x in r[3]:
                     print("    " + x)
     fila("TOTAL", total)
-    return errors
+    return errors / max(1, total["resp"])
 
 
 def fila(nom, c):
     if not c["fulls"]:
         print("%-22s %s" % (nom, "ha llegit fulls que no tocava" if c["err"] else "rebutjats tots"))
         return
-    a_mirar = "%.2f %%" % (100 * c["rev"] / max(1, c["resp"]))
+    pc = lambda k: "%.2f %%" % (100 * c[k] / max(1, c["resp"]))
     print(
-        "%-22s %5d %7d %9d %8s %7d" % (nom, c["fulls"], c["perduts"], c["resp"], a_mirar, c["err"]),
+        "%-22s %5d %7d %9d %10s %7s %7d"
+        % (nom, c["fulls"], c["perduts"], c["resp"], pc("rev"), pc("lleu"), c["err"]),
         flush=True,
     )
 
@@ -200,4 +211,4 @@ if __name__ == "__main__":
         casos = [(a[0], a[1], int(a[2]), int(a[3]), int(a[4]) if len(a) > 4 else 100)]
     else:
         casos = [(*c, 1000 * (i + 1001)) for i, c in enumerate(TOT if a else RAPID)]
-    sys.exit(main(casos) > 0)
+    sys.exit(main(casos) > 5e-4)

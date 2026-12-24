@@ -180,6 +180,8 @@ export class Sessio {
       retirada = Math.max(retirada, l.cor || 0);
     }
     if (!m) return { estat: p.sq.length < AMB_CASELLES && retirada < 0.5 ? 'blanc' : 'altre' };
+    // Un full mig tapat fa una forma que no és de cap prova. Si no n'hi ha uns quants d'iguals, que algú se'l miri
+    if (m.prova === null && this.formes[m.forma].pagines < 5) return { estat: 'altre' };
     if (m.prova !== this.prova) return { estat: 'altra', prova: m.prova };
     const { L, F } = this.formes[m.forma];
     const { l } = m;

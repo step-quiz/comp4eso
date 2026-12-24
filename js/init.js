@@ -59,7 +59,7 @@ import {
   openAiRecognizer, closeAiRecognizer,
   startAiRecognition, processAiPdf,
 } from './ai-recognizer.js';
-import { openOmr, closeOmr, initOmrListeners } from './omr-ui.js';
+import { openOmr, openSimulador, closeOmr, initOmrListeners } from './omr-ui.js';
 
 // ─── 1. Wire setter-injection callbacks ───────────────────────────────
 setOpenModalFn(openModal);
@@ -112,6 +112,7 @@ on('dd-accions-trigger', 'click', () => toggleDropdown('dd-accions'));
 on('dd-cfg-trigger',     'click', () => toggleDropdown('dd-cfg'));
 
 on('dd-omr',           'click', () => { closeDropdowns(); openOmr(); });
+on('dd-simulador',     'click', () => { closeDropdowns(); openSimulador(); });
 on('dd-ai-recognizer', 'click', () => { closeDropdowns(); openAiRecognizer(); });
 
 // Dropdown items — Accions

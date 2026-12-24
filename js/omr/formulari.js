@@ -13,8 +13,8 @@
 //   resultat()  passa la lectura d'una pàgina a respostes i dubtes.
 // ═══════════════════════════════════════════════════════════════════════
 import { mediana, tancaForma } from './lector.js';
+import { esborrades, motius, repassa, senseCreus } from './marques.js';
 
-const N = 80; // costat de la imatge de cada casella (PS a lector.c)
 const LLETRES = 'ABCDE';
 
 // Valor a partir del qual una casella es dona per vista. Entre 0 i CLARA n'hi ha de molt tapades, però també hi ha text
@@ -205,115 +205,17 @@ export function tanca(F, marcs, tria) {
 }
 
 // ─── De la lectura als dubtes ─────────────────────────────────────────
-// Una X es busca des d'un punt proper al centre: en surten quatre braços en diagonal, i d'un tic o d'una ratlla
-// només dos. BRACOS[punt][braç][distància] són els índexs dels píxels on hi hauria d'haver tinta.
-const BRACOS = (() => {
-  const P = [];
-  const pixel = (v) => Math.floor(((v + 3.1) / 6.2) * N);
-  for (let dy = -0.45; dy <= 0.46; dy += 0.15)
-    for (let dx = -0.45; dx <= 0.46; dx += 0.15)
-      P.push(
-        [0, 1, 2, 3].map((q) =>
-          [0, 1, 2, 3, 4, 5, 6].map((i) => {
-            const r = (0.24 + 0.085 * i) * 1.3;
-            const c = new Set();
-            for (let t = -21; t <= 21; t += 6) {
-              const a = ((45 + 90 * q + t) * Math.PI) / 180;
-              c.add(pixel(dy + r * Math.sin(a)) * N + pixel(dx + r * Math.cos(a)));
-            }
-            return [...c];
-          }),
-        ),
-      );
-  return P;
-})();
-/** Part del braç més curt que té tinta: 1 = una X clara. */
-export function creu(tinta, b, llindar) {
-  const o = b * N * N;
-  let m = 0;
-  for (const P of BRACOS) {
-    let k = 1;
-    for (const g of P) {
-      let s = 0;
-      for (const c of g) if (c.some((i) => tinta[o + i] > llindar)) s++;
-      k = Math.min(k, s / g.length);
-      if (k <= m) break;
-    }
-    if (k > m) m = k;
-    if (m === 1) break;
-  }
-  return m;
-}
-/** Tinta de dins de la casella b, sense arribar al marc: quants píxels en tenen i de quin to és, de 0 a 1. */
-function interior(l, b) {
-  let n = 0;
-  let s = 0;
-  for (let y = 31; y < 49; y++)
-    for (let x = 31; x < 49; x++) {
-      const t = l.tinta[b * N * N + y * N + x];
-      if (t > 60) {
-        n++;
-        s += t;
-      }
-    }
-  return { n, to: n ? s / n / 255 : 0 };
-}
-const PLE = 18 * 18; // píxels que mira interior()
-
-/** Un escaneig d'1 bit (cada punt és blanc o negre) es menja els bolígrafs fluixos: les marques surten picades o no
-    surten. Es coneix perquè a les que queden els falta tinta i perquè a caselles «buides» hi ha punts solts.
-    Torna quines files s'han de comparar amb el paper: si es veu que falten traços, totes, perquè on hi ha una marca
-    n'hi podia haver dues; i si no, les que tenen una marca molt més plena que les altres, que pot ser una casella
-    ennegrida amb forats. */
-function esborrades(l, files) {
-  const marques = files.map(({ ini, v }) => (v >= 0 ? interior(l, ini + v) : null));
-  const M = marques.filter(Boolean);
-  const to = mediana(M.map((m) => m.to));
-  const plena = 1.6 * mediana(M.map((m) => m.n));
-  let picades = 0;
-  for (const { ini, n, v } of files)
-    for (let o = 0; o < n && v === -1; o++) {
-      const punts = interior(l, ini + o).n;
-      if (punts > 0 && punts <= 30) picades++;
-    }
-  const hiFalta =
-    !M.length ||
-    l.boli < 0.97 ||
-    to < 0.56 ||
-    picades > 2 ||
-    (to < 0.62 && (picades > 0 || files.filter((f) => f.motiu).length > 7));
-  return marques.map((m) => hiFalta || m?.n > plena);
-}
-
-/** Bits de motiu que s'afegeixen als de lector.c. */
-export const NO_ES_X = 64; // la marca triada no té forma de X
-export const ESBORRAT = 128; // en aquest escaneig s'han perdut traços, i potser també en aquesta fila
-const ENCERCLADA = 3; // estat d'una casella plena i encerclada (vegeu NC a lector.c)
-
 /** Lectura d'una pàgina en dades. respostes: 'A'…'E' segons la posició, '_' en blanc, '!' més d'una. */
 export function resultat(F, l) {
-  const files = l.files.map((f, i) => ({ ...f, ini: F.files[i].ini, n: F.files[i].n }));
-
-  // Un alumne que marca sempre amb tics es diu un sol cop; una marca estranya entre moltes X, a la seva fila
-  const llindar = 84 * (l.boli || 0.8);
-  const rares = new Set();
-  let marques = 0;
-  let poc = 0;
-  files.forEach(({ ini, v }, i) => {
-    if (v < 0 || l.estats[ini + v] === ENCERCLADA) return;
-    const x = creu(l.tinta, ini + v, llindar);
-    marques++;
-    if (x < 0.9) poc++;
-    if (x < 0.8 || (x < 0.9 && interior(l, ini + v).n > 0.45 * PLE)) rares.add(i);
+  const files = l.files.map((f, i) => {
+    const fila = { ...f, ini: F.files[i].ini, n: F.files[i].n };
+    return { ...fila, ...repassa(l, fila, { recupera: true, rodones: F.np >= 4 }) };
   });
-  const noCreus = poc >= 4 && poc > 0.25 * marques ? poc : 0;
+  const noCreus = senseCreus(files);
   const perdudes = l.bit1 ? esborrades(l, files) : [];
   return {
     noCreus,
     respostes: files.map(({ v }) => (v === -1 ? '_' : v === -2 ? '!' : LLETRES[v])),
-    motius: files.map(
-      ({ motiu }, i) =>
-        motiu | (rares.has(i) && !noCreus ? NO_ES_X : 0) | (perdudes[i] ? ESBORRAT : 0),
-    ),
+    motius: motius(files, noCreus, perdudes),
   };
 }

@@ -125,3 +125,20 @@
 
 /* Els missatges de la lectura òptica poden ser llargs: que no surtin de la pantalla */
 #toast { white-space: normal; max-width: min(92vw, 60em); width: max-content; text-align: center; }
+
+/* ── Els dubtes poc importants: s'ofereixen, no es demanen ── */
+#omr-lleus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); }
+#omr-lleus[hidden] { display: none; }
+
+/* ── El simulador ── */
+#omr-btn-simula { align-self: flex-start; }
+.omr-sim-tria { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.omr-sim-tria select { font: inherit; padding: 4px 6px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.omr-sim-menes { border: 1px solid var(--border); border-radius: 7px; padding: 8px 12px 12px; }
+.omr-sim-menes legend { font-weight: 700; padding: 0 5px; }
+#omr-sim-menes { display: grid; gap: 7px; margin-bottom: 12px; }
+#omr-simula label { cursor: pointer; }
+#omr-simulacio { background: var(--f-bg); border: 1px solid var(--f-brd); border-radius: 8px; padding: 10px 14px; }
+#omr-simulacio summary { cursor: pointer; font-weight: 700; margin-top: 6px; }
+#omr-simulacio ul { list-style: none; padding: 6px 0 0; display: grid; gap: 3px; }
+#omr-simulacio .mal { color: #b3261e; font-weight: 700; }
