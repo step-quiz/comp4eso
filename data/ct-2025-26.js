@@ -1,10 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════
 // data/ct-2025-26.js — Científico-tecnològica, curs 2025-26
 //
-// Year-variable data for the Science-Technology competency. To migrate
-// to a new academic year, copy this file as `ct-YYYY-YY.js` and update
-// only the items, ranges, and DC map. Then update the import paths in
-// data/competencies.js and js/reports.js.
+// Year-variable data for the Science-Technology competency. For another
+// edition, see NEW_EDITION.md.
 //
 // Item types: 'abcd', 'abcde', 'vf', 'bin'
 // 'bin' = binary with custom labels (A=1st option, B=2nd option)

@@ -1,10 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════
 // data/cat-2025-26.js — Llengua catalana, curs 2025-26
 //
-// Year-variable data for the Catalan competency. To migrate to a new
-// academic year, copy this file as `cat-YYYY-YY.js` and update only the
-// items, ranges, and process map. Then update the import paths in
-// data/competencies.js and js/reports.js.
+// Year-variable data for the Catalan competency. For another
+// edition, see NEW_EDITION.md.
 // ═══════════════════════════════════════════════════════════════════════
 
 export const CAT_ITEMS = [

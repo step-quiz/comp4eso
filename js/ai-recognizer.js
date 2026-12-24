@@ -17,11 +17,11 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 // Dades de l'any, a través del registre (és l'únic fitxer que nomena el curs).
-import { COMPETENCIES } from '../data/competencies.js';
+import { COMPETENCIES, countItems } from '../data/competencies.js';
 
 import {
   getStuOrder,
-  setStuMap, setStuFlags, setStuNames, setStuOrder,
+  setStuMap, setStuFlags, setStuNames, setStuOrder, setStuPages,
   setCurIdx, setQIdx,
   markSaved,
   getCurrentCompetencyId,
@@ -30,6 +30,7 @@ import {
 } from './state.js';
 import { getQ, render } from './render.js';
 import { hideCompletePrompt } from './student-modal.js';
+import { syncPdfToCurrent } from './pdf-viewer.js';
 import { showToast } from './ui.js';
 
 // ─── Constants ────────────────────────────────────────────────────────
@@ -50,17 +51,19 @@ const MAX_RETRIES_DEFAULT   = 3;
 // als servidors de Gemini/Anthropic a recuperar-se davant de degradacions.
 const RETRY_BACKOFF_MS = [5000, 10000, 15000, 40000];
 
-// Models disponibles. Cada entrada té un `provider` que determina endpoint,
-// headers i format del payload.
-// Ordre escollit segons els resultats empírics del nostre testing:
-// Gemini 2.5 Pro va donar 100% de precisió a 288 DPI (millor que Claude Opus 4.7).
+// Models disponibles (revisats el desembre de 2026). Cada entrada té un
+// `provider` que determina endpoint, headers i format del payload.
+//
+// Google va retirar Gemini 2.5 Pro i 2.5 Flash l'1 de desembre de 2026: les
+// crides antigues les respon Gemini 3.8 Flash. Les proves de precisió del maig
+// de 2026 (100 % amb Gemini 2.5 Pro a 288 DPI) no valen per als models d'ara:
+// cal repetir-les amb fulls reals abans de refiar-se'n.
 const MODEL_CHOICES = [
-  { id: 'gemini-2.5-pro',         provider: 'google',    label: 'Gemini 2.5 Pro — màxima precisió (recomanat)' },
-  { id: 'claude-opus-4-7',        provider: 'anthropic', label: 'Claude Opus 4.7 — alternativa Anthropic (potent)' },
-  { id: 'gemini-2.5-flash',       provider: 'google',    label: 'Gemini 2.5 Flash — equilibri qualitat/cost' },
-  { id: 'claude-sonnet-4-6',      provider: 'anthropic', label: 'Claude Sonnet 4.6 — equilibri qualitat/cost' },
-  { id: 'gemini-2.5-flash-lite',  provider: 'google',    label: 'Gemini 2.5 Flash-Lite — el més econòmic' },
-  { id: 'claude-haiku-4-5',       provider: 'anthropic', label: 'Claude Haiku 4.5 — més ràpid i econòmic' },
+  { id: 'gemini-3.8-flash',       provider: 'google',    label: 'Gemini 3.8 Flash — substitut de Gemini 2.5 Pro' },
+  { id: 'claude-opus-5-6',        provider: 'anthropic', label: 'Claude Opus 5.6 — alternativa Anthropic (potent)' },
+  { id: 'claude-sonnet-5-6',      provider: 'anthropic', label: 'Claude Sonnet 5.6 — equilibri qualitat/cost' },
+  { id: 'gemini-3.5-flash-lite',  provider: 'google',    label: 'Gemini 3.5 Flash-Lite — econòmic' },
+  { id: 'claude-haiku-5-5',       provider: 'anthropic', label: 'Claude Haiku 5.5 — el més econòmic' },
 ];
 const DEFAULT_MODEL = MODEL_CHOICES[0].id;
 
@@ -167,6 +170,13 @@ function _ensureControlsPopulated() {
       if (s.val === DEFAULT_SCALE) opt.selected = true;
       scaleSel.appendChild(opt);
     });
+  }
+  // Una opció per competència de l'edició activa, amb el seu nombre d'ítems.
+  const compSel = document.getElementById('ai-rec-competency');
+  if (compSel) {
+    compSel.replaceChildren(...Object.entries(COMPETENCIES)
+      .filter(([, c]) => countItems(c) > 0)
+      .map(([id, c]) => new Option(`${c.label} (${countItems(c)} ítems)`, id)));
   }
   _updateApiKeyHint();
 }
@@ -328,7 +338,7 @@ async function _processPage(pdfDoc, pageNum, apiKey, competency, items, model, s
   // Si Gemini detecta un full complex (MAX_TOKENS), els escalem tots dos
   // alhora per al proper intent i només per a aquest full.
   let maxImageDim      = 1800;
-  let maxOutputTokens  = 8000;
+  let maxOutputTokens  = 16000;   // inclou els tokens de raonament del model
 
   // Funció auxiliar: downscale del canvas original al límit actual i
   // codificació JPEG. Es crida cada cop que maxImageDim pugui haver canviat.
@@ -377,9 +387,9 @@ async function _processPage(pdfDoc, pageNum, apiKey, competency, items, model, s
       // escalem ALHORA els tokens i la mida de la imatge, i reintentes sense
       // consumir un intent "de debò". La imatge més gran redueix l'ambigüitat
       // visual → el model pensa menys → l'escalada de tokens és suficient.
-      // Ho fem només una vegada; si amb 16.000 encara retalla, cas extrem.
-      if (err.isMaxTokens && maxOutputTokens < 16000) {
-        maxOutputTokens = 16000;
+      // Ho fem només una vegada; si amb 32.000 encara retalla, cas extrem.
+      if (err.isMaxTokens && maxOutputTokens < 32000) {
+        maxOutputTokens = 32000;
         maxImageDim     = 2200;
         ({ base64, src } = _buildBase64());   // regenerar amb nova mida
         console.warn(
@@ -467,7 +477,7 @@ async function _callAnthropic(apiKey, model, base64, prompt) {
     },
     body: JSON.stringify({
       model,
-      max_tokens: 4000,  // marge generós; Claude no té thinking ocult al límit
+      max_tokens: 16000,  // marge generós: els models nous hi poden gastar raonament
       system: PROMPT_SISTEMA,
       messages: [{
         role: 'user',
@@ -511,7 +521,7 @@ async function _callAnthropic(apiKey, model, base64, prompt) {
 // El system prompt es passa com a `systemInstruction.parts[0].text`.
 // El text + imatge van junts a `contents[0].parts[]`.
 
-async function _callGemini(apiKey, model, base64, prompt, maxOutputTokens = 8000) {
+async function _callGemini(apiKey, model, base64, prompt, maxOutputTokens = 16000) {
   const url = `${GEMINI_API_BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const resp = await fetch(url, {
@@ -531,7 +541,8 @@ async function _callGemini(apiKey, model, base64, prompt, maxOutputTokens = 8000
       generationConfig: {
         responseMimeType: 'application/json',
         maxOutputTokens,
-        temperature: 0,
+        // Gemini 3 no admet `temperature`; el raonament es regula amb thinkingLevel.
+        thinkingConfig: { thinkingLevel: 'LOW' },
       },
     }),
   });
@@ -735,11 +746,13 @@ function _loadResultsIntoApp(results, competency, items, model, logEntries) {
   setStuFlags(newStuFlags);
   setStuNames(newStuNames);
   setStuOrder(newStuOrder);
+  setStuPages({});   // un alumne per pàgina, en el mateix ordre
   setCurIdx(0);
   const firstPending = newStuMap[newStuOrder[0]].findIndex(v => v === null);
   setQIdx(firstPending === -1 ? Q : firstPending);
   hideCompletePrompt();
   render();
+  syncPdfToCurrent();
   markSaved();
 
   // Desar el log estructurat a l'estat perquè export.js el pugui incloure
@@ -991,14 +1004,14 @@ function _appendLog(html, type) {
 // de cada full processat. Útil per comparar la rendibilitat entre models i
 // resolucions (288 DPI vs 216 DPI vs 144 DPI).
 
-// Preus per milió de tokens en USD. Actualitzat maig 2026.
+// Preus per milió de tokens en USD. Actualitzat desembre 2026 (Gemini 3.8 Flash:
+// tarifa vigent a partir de l'1 de gener de 2027).
 const PRICING = {
-  'claude-opus-4-7':       { input: 15.00, output: 75.00 },
-  'claude-sonnet-4-6':     { input:  3.00, output: 15.00 },
-  'claude-haiku-4-5':      { input:  1.00, output:  5.00 },
-  'gemini-2.5-pro':        { input:  1.25, output: 10.00 },
-  'gemini-2.5-flash':      { input:  0.30, output:  2.50 },
-  'gemini-2.5-flash-lite': { input:  0.10, output:  0.40 },
+  'claude-opus-5-6':       { input:  4.00, output: 20.00 },
+  'claude-sonnet-5-6':     { input:  2.00, output: 10.00 },
+  'claude-haiku-5-5':      { input:  0.10, output:  0.50 },
+  'gemini-3.8-flash':      { input:  1.50, output:  7.50 },
+  'gemini-3.5-flash-lite': { input:  0.30, output:  2.50 },
 };
 
 function _logPageUsage(pageNum, model, scale, w, h, pixelCount, usage, parsed) {

@@ -8,14 +8,16 @@
 
 import { isUnsaved } from './state.js';
 
-// `closeSettings` and `closeKeyEditor` are wired late via setters from
-// init.js to break what would otherwise be import cycles
+// `closeSettings`, `closeKeyEditor` and `closeOmr` are wired late via setters
+// from init.js to break what would otherwise be import cycles
 // (key-editor.js → ui.js for showToast, and ui.js → key-editor.js for
 // closeKeyEditor).
 let _closeSettings  = () => {};
 let _closeKeyEditor = () => {};
+let _closeOmr       = () => {};
 export function setCloseSettingsFn(fn)  { _closeSettings  = fn; }
 export function setCloseKeyEditorFn(fn) { _closeKeyEditor = fn; }
+export function setCloseOmrFn(fn)       { _closeOmr       = fn; }
 
 let _toastTimer = null;
 export function showToast(msg, ms = 3000) {
@@ -88,6 +90,10 @@ export function initUiListeners() {
     if (e.key !== 'Escape') return;
     if (document.querySelector('.dropdown.open')) {
       e.preventDefault(); closeDropdowns(); return;
+    }
+    const omr = document.getElementById('omr-overlay');
+    if (omr && !omr.classList.contains('off')) {
+      e.preventDefault(); _closeOmr(); return;   // one step back, or out
     }
     const res = document.getElementById('results-overlay');
     if (res && !res.classList.contains('off')) {

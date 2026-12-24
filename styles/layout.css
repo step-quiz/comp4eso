@@ -13,6 +13,7 @@
 .hdr-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .hdr-title { font-size: .86rem; font-weight: 700; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
 .spacer    { flex: 1; }
+.hdr-comp  { font-size: .62rem; color: var(--muted); white-space: nowrap; }
 .stu-code  { font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1; }
 .hdr-name  {
   font-size: 1.68rem; font-weight: 600; color: var(--text);

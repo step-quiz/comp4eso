@@ -1,14 +1,14 @@
 // ═══════════════════════════════════════════════════════════════════════
 // js/reports.js — DOCX report generator (one report per student).
 //
-// This is the only JS module besides data/competencies.js that imports
-// year-data files directly: it needs MAT_SENTIT_MAP/INFO, CAT_PROCESS_MAP/INFO,
-// and CIEN_DC_MAP/INFO to build per-skill breakdown tables.
+// The per-skill breakdown tables read the skill maps of the active edition
+// from the COMPETENCIES registry (data/competencies.js) every time a report is
+// generated.
 //
 // Depends on the global `JSZip` (loaded from CDN).
 // ═══════════════════════════════════════════════════════════════════════
 
-import { COMPETENCIES } from '../data/competencies.js';
+import { COMPETENCIES, getEdition } from '../data/competencies.js';
 import {
   getLastResults, getCentreCfg, getCurrentCompetencyId,
 } from './state.js';
@@ -17,13 +17,6 @@ import { getGrade } from './scoring.js';
 import {
   setPendingAfterCentre, openCentreModal,
 } from './centre.js';
-
-// Year-variable data: skill maps and labels, through the registry imported
-// above (data/competencies.js is the only file that names the academic year).
-
-const { map: MAT_SENTIT_MAP, info: MAT_SENTIT_INFO, order: SENTIT_ORDER } = COMPETENCIES.mat.skills;
-const { map: CAT_PROCESS_MAP, info: CAT_PROCESS_INFO, order: CAT_PROCESS_ORDER } = COMPETENCIES.cat.skills;
-const { map: CIEN_DC_MAP, info: CIEN_DC_INFO, order: CIEN_DC_ORDER } = COMPETENCIES.ct.skills;
 
 const JSZip = window.JSZip;
 
@@ -46,6 +39,16 @@ export async function generateInformes() {
       return;
     }
   }
+
+  // Skill maps and labels of the active edition.
+  const { map: MAT_SENTIT_MAP, info: MAT_SENTIT_INFO, order: SENTIT_ORDER } = COMPETENCIES.mat.skills;
+  const { map: CAT_PROCESS_MAP, info: CAT_PROCESS_INFO, order: CAT_PROCESS_ORDER } = COMPETENCIES.cat.skills;
+  const { map: CIEN_DC_MAP, info: CIEN_DC_INFO, order: CIEN_DC_ORDER } = COMPETENCIES.ct.skills;
+
+  // The edition is only named when it is not the test of the academic year:
+  // «2026-2027» and «2026-27» are the same year.
+  const cursShort   = centreCfg.curs.replace(/\s/g, '').replace(/^(\d{4})[-/](?:\d\d)?(\d\d)$/, '$1-$2');
+  const editionNote = cursShort === getEdition() ? '' : `  ·  Prova de l’edició ${getEdition()}`;
 
   const Q      = getQ();
   const { rows, key: ansKey } = lastResults;
@@ -275,8 +278,8 @@ export async function generateInformes() {
     });
   }
 
-  // ── Sentit matemàtic (32-question mat test) ──────────────────────────
-  // Mapping: index 0–31 → sentit code (from official test specification)
+  // ── Sentit matemàtic ─────────────────────────────────────────────────
+  // Mapping: item index → sentit code (from official test specification)
   // (MAT_SENTIT_MAP / INFO / ORDER: COMPETENCIES.mat.skills)
   function computeSentitScores(answers) {
     const sc = {};
@@ -527,7 +530,7 @@ export async function generateInformes() {
       // A1: Capçalera taronja amb curs
       wPara({ text: `Avaluació de Competències Bàsiques  ·  ${centreCfg.curs}`,
               bold: true, size: 38, fill: 'E87722', color: 'FFFFFF', before: 100, after: 0 }),
-      wPara({ text: `4t d’ESO  ·  ${centreCfg.centre}`,
+      wPara({ text: `4t d’ESO  ·  ${centreCfg.centre}${editionNote}`,
               bold: false, size: 20, fill: 'E87722', color: 'FFFFFF', before: 0, after: 0 }),
 
       // A2+A3: destinatari i codi de centre
@@ -552,8 +555,8 @@ export async function generateInformes() {
       // Gràfic de percentatge (cercle taronja)
       wPercentChart(pct),
 
-      // ── Detall per sentit matemàtic (only for 32-question test) ──────
-      ...(Q === 32 ? (() => {
+      // ── Detall per sentit matemàtic ──────────────────────────────────
+      ...(MAT_SENTIT_MAP.length === Q ? (() => {
         const sentitScores = computeSentitScores(r.answers);
         const hasNaSentit  = SENTIT_ORDER.some(s => {
           const sc = sentitScores[s];
@@ -581,7 +584,7 @@ export async function generateInformes() {
     return [
       wPara({ text: `Avaluació de Competències Bàsiques  ·  ${centreCfg.curs}`,
               bold: true, size: 38, fill: 'E87722', color: 'FFFFFF', before: 100, after: 0 }),
-      wPara({ text: `4t d’ESO  ·  ${centreCfg.centre}`,
+      wPara({ text: `4t d’ESO  ·  ${centreCfg.centre}${editionNote}`,
               bold: false, size: 20, fill: 'E87722', color: 'FFFFFF', before: 0, after: 0 }),
       wPara({ text: `Informe per a la fam\u00edlia`,
               size: 20, color: 'FFFFFF', fill: 'E87722', before: 0, after: 120 }),
@@ -683,7 +686,7 @@ export async function generateInformes() {
     return [
       wPara({ text: `Avaluaci\u00f3 de Compet\u00e8ncies B\u00e0siques  \u00b7  ${centreCfg.curs}`,
               bold: true, size: 38, fill: 'E87722', color: 'FFFFFF', before: 100, after: 0 }),
-      wPara({ text: `4t d\u2019ESO  \u00b7  ${centreCfg.centre}`,
+      wPara({ text: `4t d\u2019ESO  \u00b7  ${centreCfg.centre}${editionNote}`,
               bold: false, size: 20, fill: 'E87722', color: 'FFFFFF', before: 0, after: 0 }),
       wPara({ text: `Informe per a la fam\u00edlia`,
               size: 20, color: 'FFFFFF', fill: 'E87722', before: 0, after: 120 }),
@@ -782,6 +785,6 @@ export async function generateInformes() {
   });
   const url = URL.createObjectURL(blob);
   const a   = document.createElement('a');
-  a.href = url; a.download = currentCompetencyId + '_informes_cb4eso.docx'; a.click();
+  a.href = url; a.download = `${currentCompetencyId}_${getEdition()}_informes_cb4eso.docx`; a.click();
   URL.revokeObjectURL(url);
 }

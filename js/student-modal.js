@@ -3,9 +3,11 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 import {
-  getStuMap, getStuFlags, getStuNames, getStuOrder, setStuOrder,
+  getStuMap, setStuMap, getStuFlags, setStuFlags, getStuNames, setStuNames,
+  getStuOrder, setStuOrder, getStuPages, setStuPages,
   getCurIdx, setCurIdx, setQIdx,
-  isStuCompletePrompt, setStuCompletePrompt,
+  setStuCompletePrompt, setAiLog,
+  getPdfDoc, getPdfCurrentPage,
   markUnsaved, markSaved,
 } from './state.js';
 import { getQ, render } from './render.js';
@@ -71,7 +73,7 @@ export function openModal() {
   const preview = `alum_${nextN}`;
   document.getElementById('auto-name-preview').textContent = preview;
   document.getElementById('m-prev').textContent = preview;
-  document.getElementById('load-hint').style.display = stuOrder.length === 0 ? 'block' : 'none';
+  document.getElementById('first-hint').style.display = stuOrder.length === 0 ? '' : 'none';
   document.getElementById('stu-overlay').classList.remove('off');
   setTimeout(() => document.getElementById('d-name').focus(), 40);
   syncPdfToNextSlot();
@@ -79,6 +81,7 @@ export function openModal() {
 
 export function closeModal() {
   document.getElementById('stu-overlay').classList.add('off');
+  syncPdfToCurrent();   // the pane was showing the sheet of the student not created
 }
 
 export function confirmStudent() {
@@ -95,6 +98,9 @@ export function confirmStudent() {
   stuMap[key]   = Array(Q).fill(null);
   stuFlags[key] = Array(Q).fill(null);   // alumne creat manualment: cap flag
   stuNames[key] = name;
+  // Once the sheets are matched to pages, the new student gets the one on screen.
+  const pages = getStuPages();
+  if (Object.keys(pages).length) pages[key] = getPdfDoc() ? getPdfCurrentPage() : 0;
   stuOrder.push(key);
   setCurIdx(stuOrder.length - 1);
   setQIdx(0);
@@ -104,24 +110,27 @@ export function confirmStudent() {
   syncPdfToCurrent();
 }
 
+/** Leaves the grid with no students, and nothing that belonged to them. */
+export function resetStudents() {
+  setStuMap({});
+  setStuFlags({});
+  setStuNames({});
+  setStuOrder([]);
+  setStuPages({});
+  setAiLog(null);
+  setCurIdx(-1);
+  setQIdx(0);
+  hideCompletePrompt();
+  markSaved();
+}
+
 export function clearAllData() {
   if (!confirm(
     'Segur que vols esborrar les respostes introduïdes?\n' +
     'Tots els alumnes i les seves respostes seran eliminats.\n\n' +
     'La clau de respostes correctes i la configuració del centre es mantindran.'
   )) return;
-  const stuMap   = getStuMap();
-  const stuFlags = getStuFlags();
-  const stuNames = getStuNames();
-  const stuOrder = getStuOrder();
-  Object.keys(stuMap).forEach(k => delete stuMap[k]);
-  Object.keys(stuFlags).forEach(k => delete stuFlags[k]);
-  Object.keys(stuNames).forEach(k => delete stuNames[k]);
-  stuOrder.length = 0;
-  setCurIdx(-1);
-  setQIdx(0);
-  hideCompletePrompt();
-  markSaved();
+  resetStudents();
   render();
   openModal();
 }

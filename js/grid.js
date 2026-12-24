@@ -1,10 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════
-// js/grid.js — Grid construction.
+// js/grid.js — Grid construction, shared by the answer grid and the key editor.
 //
-// `buildGridCat` and `buildGridCien` previously referenced CAT_RANGES /
-// CIEN_RANGES directly. They now go through render.js's getAmbitRanges,
-// which resolves through the COMPETENCIES registry — keeping year-data
-// imports out of grid.js entirely.
+// Blocks come from render.js's getAmbitRanges (COMPETENCIES registry), so any
+// number of activities and items is laid out without touching this file.
 // ═══════════════════════════════════════════════════════════════════════
 
 import {
@@ -14,16 +12,20 @@ import {
   getItemLabel, getItemType, getAmbitRanges, render,
 } from './render.js';
 
-// Split Q questions into 3 balanced columns (used by key editor)
-export function getColInfo(Q) {
-  const c1 = Math.ceil(Q / 3);
-  const c2 = Math.ceil((Q - c1) / 2);
-  const c3 = Q - c1 - c2;
-  return [
-    { start: 0,        size: c1 },
-    { start: c1,       size: c2 },
-    { start: c1 + c2,  size: c3 },
-  ];
+/**
+ * Splits consecutive blocks into the two grid columns, as evenly as possible
+ * by number of items and without reordering them. Works for any number of
+ * blocks; on a tie the first column gets the longer part.
+ */
+export function splitColumns(ranges) {
+  const total = ranges.reduce((s, r) => s + r.questions, 0);
+  let best = 1, bestDiff = Infinity, left = 0;
+  for (let k = 1; k <= ranges.length; k++) {
+    left += ranges[k - 1].questions;
+    const diff = Math.abs(total - 2 * left);
+    if (diff <= bestDiff) { best = k; bestDiff = diff; }
+  }
+  return [ranges.slice(0, best), ranges.slice(best)];
 }
 
 export function buildGrid() {
@@ -39,10 +41,8 @@ export function buildGrid() {
       if (getCurIdx() >= 0) { setQIdx(qi); render(); }
     }
   };
-  const id = getCurrentCompetencyId();
-  if      (id === 'mat')  _buildGridMat(grid, opts);
-  else if (id === 'cat')  _buildGridCat(grid, opts);
-  else if (id === 'ct')   _buildGridCien(grid, opts);
+  // 'default' is the pre-wizard placeholder: nothing to draw yet.
+  if (getCurrentCompetencyId() !== 'default') buildColumns(grid, opts);
 }
 
 export function makeCell(qi, color, opts) {
@@ -63,14 +63,14 @@ export function makeCell(qi, color, opts) {
   return c;
 }
 
-// ── Internal: build a generic 2-col layout from a list of ranges ──
-function _buildTwoColGrid(grid, opts, colGroups) {
+/** Fills `grid` with the blocks of the active competency, in two columns. */
+export function buildColumns(grid, opts) {
   grid.style.display = 'grid';
   grid.style.gridTemplateColumns = '1fr 1fr';
   grid.style.gap = '8px';
   grid.style.alignItems = 'stretch';
   grid.classList.add('grid-narrow');
-  colGroups.forEach(group => {
+  splitColumns(getAmbitRanges()).forEach(group => {
     const colEl = document.createElement('div');
     colEl.className = 'mat-col';
     group.forEach(range => {
@@ -92,19 +92,4 @@ function _buildTwoColGrid(grid, opts, colGroups) {
     });
     grid.appendChild(colEl);
   });
-}
-
-function _buildGridCien(grid, opts) {
-  const ranges = getAmbitRanges();
-  _buildTwoColGrid(grid, opts, [[ranges[0], ranges[1]], [ranges[2]]]);
-}
-
-function _buildGridMat(grid, opts) {
-  const ranges = getAmbitRanges();
-  _buildTwoColGrid(grid, opts, [[ranges[0], ranges[1]], [ranges[2], ranges[3]]]);
-}
-
-function _buildGridCat(grid, opts) {
-  const ranges = getAmbitRanges();
-  _buildTwoColGrid(grid, opts, [[ranges[0], ranges[1]], [ranges[2]]]);
 }

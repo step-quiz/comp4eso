@@ -1,5 +1,8 @@
 # Refactoring Guide: `informe-cb.html` → Modular Project Structure
 
+> **Historical document.** The refactor it describes finished in May 2026. For the current structure read
+> `README.md`; to add a test edition read `NEW_EDITION.md`, which replaces §4 and §10 of this guide.
+
 > **Audience**: AI agent performing autonomous code transformation.  
 > **Source file**: `informe-cb.html` — 165 KB, 3 675 lines, single-file Catalan secondary-school competency-test corrector ("Corrector CompBàsiques 4t ESO").  
 > **Primary refactoring goal**: Decouple the **yearly-variable data layer** (question numbering, skill/subcompetency mappings) from the stable UI/logic layer, so that migrating to a new academic year (e.g. 2026-27) requires editing **only the data files** with no risk of touching rendering, scoring, or export logic.
@@ -408,7 +411,7 @@ export async function generateInformes()
 - `state.js` → getters for `lastResults`, `currentCompetencyId`, `centreCfg`
 - `scoring.js` → `getGrade`
 - `competencies.js` → `COMPETENCIES` registry for items/ranges
-- **Year-data files directly** for the `*_MAP`, `*_INFO` and `*_ORDER` symbols (the only module besides `competencies.js` allowed to do so — see §7). Migrating to a new year requires updating the three import paths in this file.
+- The `*_MAP`, `*_INFO` and `*_ORDER` symbols come from the registry's `skills` field (see §7), read when a report is generated.
 
 ---
 
@@ -735,55 +738,9 @@ The new `index.html` must:
 
 ---
 
-## 4. Annual Update Procedure (2026-27 Migration)
+## 4. Annual Update Procedure
 
-After the refactor, updating for a new academic year requires **only** the following operations. Everything else stays untouched.
-
-### 4.1 Create the new year-data files
-
-```
-cp data/cat-2025-26.js data/cat-2026-27.js
-cp data/mat-2025-26.js data/mat-2026-27.js
-cp data/ct-2025-26.js  data/ct-2026-27.js
-```
-
-### 4.2 Edit `data/cat-2026-27.js`
-
-| Symbol | What to update |
-|---|---|
-| `CAT_ITEMS` | Add, remove, or renumber items. Change `label` strings (e.g. "11" → "12") and/or `type` if the question format changes. Maintain array order = question order in the test. |
-| `CAT_RANGES` | Update `name`, `start`, `end`, `questions` to reflect new grouping. |
-| `CAT_PROCESS_MAP` | Rewrite the flat array so that `CAT_PROCESS_MAP[i]` holds the process code for the item at `CAT_ITEMS[i]`. This array must be the same length as `CAT_ITEMS`. |
-
-### 4.3 Edit `data/mat-2026-27.js`
-
-| Symbol | What to update |
-|---|---|
-| `MAT_DEFAULT_AMBITS` | Update activity names and question counts. |
-| `MAT_SENTIT_MAP` | Rewrite so `MAT_SENTIT_MAP[i]` holds the sense code for question `i`. Length must match total questions. |
-
-### 4.4 Edit `data/ct-2026-27.js`
-
-| Symbol | What to update |
-|---|---|
-| `CIEN_ITEMS` | Update labels, types, and `binLabels` as needed. |
-| `CIEN_RANGES` | Update activity names and boundaries. |
-| `CIEN_DC_MAP` | Rewrite so `CIEN_DC_MAP[i]` holds the DC code for item `i`. Length must match `CIEN_ITEMS.length`. |
-
-### 4.5 Update the imports in `data/competencies.js`
-
-Change **only the three import paths** at the top of `data/competencies.js`:
-
-```js
-import * as CAT  from './cat-2026-27.js';   // was 2025-26
-import * as MAT  from './mat-2026-27.js';   // was 2025-26
-import * as CIEN from './ct-2026-27.js';    // was 2025-26
-```
-
-No other files need to change. *(Until 2026-10-18, `js/reports.js` and `js/ai-recognizer.js`
-also imported the year files directly, so nine lines in three files had to change. They now
-read everything through `COMPETENCIES`: `getItems()`, `getRanges()`, `defaultAmbits` and
-`skills` — `{ map, info, order }` for the per-skill tables.)*
+Replaced by `NEW_EDITION.md`: editions now coexist and `data/competencies.js` lists them.
 
 ---
 
@@ -833,10 +790,7 @@ index.html
 js/reports.js
   ├── js/state.js
   ├── js/scoring.js
-  ├── data/competencies.js
-  ├── data/mat-YYYY-YY.js   ← year-specific MAPS only (only import path changes year-to-year)
-  ├── data/cat-YYYY-YY.js
-  └── data/ct-YYYY-YY.js
+  └── data/competencies.js   ← skill maps of the active edition
 
 js/export.js
   ├── js/state.js
@@ -956,13 +910,4 @@ Run each item manually in a browser (no build tool required — native ES module
 
 ## 10. Notes for 2026-27 Author
 
-When next year's official CB4 specification is published by the Departament d'Educació:
-
-1. Open `data/cat-2026-27.js`. Update `CAT_ITEMS` (question labels and types), `CAT_RANGES` (section boundaries), and `CAT_PROCESS_MAP` (one entry per question, in order).
-2. Open `data/mat-2026-27.js`. Update `MAT_DEFAULT_AMBITS` and `MAT_SENTIT_MAP`.
-3. Open `data/ct-2026-27.js`. Update `CIEN_ITEMS`, `CIEN_RANGES`, and `CIEN_DC_MAP`.
-4. Update the import lines in `competencies.js`, `reports.js` and `ai-recognizer.js` (see §4.5).
-5. Run the testing checklist above.
-6. Commit with message: `data: add 2026-27 competency definitions`.
-
-No other files should need modification unless the Departament changes the scoring algorithm, report format, or adds a new competency area.
+Replaced by `NEW_EDITION.md`.

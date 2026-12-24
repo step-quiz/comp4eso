@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 
 import {
-  getStuMap, getStuNames, getStuOrder,
+  getStuMap, getStuFlags, getStuNames, getStuOrder,
   getAnswerKey, getLastResults, setLastResults,
 } from './state.js';
 import { getQ, getAmbitRanges } from './render.js';
@@ -36,8 +36,32 @@ export function openCorrect() {
   const filled = answerKey ? answerKey.filter(v => v).length : 0;
   document.getElementById('correct-info').textContent =
     `Clau: ${filled}/${Q} preguntes · ${stuCount} alumne${stuCount !== 1 ? 's' : ''} introduïts`;
+  document.getElementById('correct-warn').replaceChildren(...unsettled().map(text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    return p;
+  }));
   document.getElementById('btn-do-correct').disabled = stuCount === 0;
   document.getElementById('correct-overlay').classList.remove('off');
+}
+
+/** Warnings about answers that nobody has settled: doubts of the reader (⚑) and empty cells, which score 0. */
+function unsettled() {
+  const flags = getStuFlags(), map = getStuMap(), names = getStuNames();
+  const describe = (test, one, many) => {
+    const who = getStuOrder()
+      .map(k => [names[k] || k, map[k].filter((v, qi) => test(k, v, qi)).length])
+      .filter(([, n]) => n);
+    if (!who.length) return null;
+    const total = who.reduce((s, [, n]) => s + n, 0);
+    const list = who.slice(0, 6).map(([name]) => name).join(', ') + (who.length > 6 ? '…' : '.');
+    return `⚠ ${total} ${total === 1 ? one : many}: ${list}`;
+  };
+  return [
+    describe((k, v, qi) => flags[k]?.[qi], 'resposta marcada per revisar (⚑)', 'respostes marcades per revisar (⚑)'),
+    describe((k, v) => v === null, 'resposta sense entrar, que comptarà com a blanc',
+                                   'respostes sense entrar, que comptaran com a blanc'),
+  ].filter(Boolean);
 }
 
 export function doCorrect() {

@@ -5,25 +5,36 @@
 // Depends on the global `ExcelJS` loaded from CDN before this module.
 // ═══════════════════════════════════════════════════════════════════════
 
-import { COMPETENCIES } from '../data/competencies.js';
+import {
+  COMPETENCIES, LEGACY_EDITION, getEdition, isAvailable,
+} from '../data/competencies.js';
 import {
   getCurrentCompetencyId,
   getStuMap, setStuMap, getStuFlags, setStuFlags, getStuNames, setStuNames, getStuOrder, setStuOrder,
+  getStuPages, setStuPages,
   getCentreCfg, setCentreCfg,
   setCurIdx, setQIdx,
-  getAnswerKey, setAnswerKey,
+  getAnswerKey,
   getLastResults,
   getAiLog,
   markSaved,
 } from './state.js';
 import { getQ, getAmbitRanges, getItemLabel, getItemType, getAmbitForQ, valDisplay, render } from './render.js';
-import { hideCompletePrompt } from './student-modal.js';
+import { hideCompletePrompt, resetStudents } from './student-modal.js';
+import { forgetKey } from './key-editor.js';
+import { syncPdfToCurrent } from './pdf-viewer.js';
 
 // applyCompetency lives in startup.js — set via setter to avoid cycle
 let _applyCompetency = () => {};
 export function setApplyCompetencyFn(fn) { _applyCompetency = fn; }
 
 const ExcelJS = window.ExcelJS;
+
+/** Item labels in row 2, from the second column. Not with addRow(): merging A1:A2 has already created
+    row 2, so ExcelJS would leave it empty and write them in row 3. */
+function writeLabels(ws, labels) {
+  labels.forEach((label, i) => { ws.getCell(2, 2 + i).value = label; });
+}
 
 export async function exportRespostes() {
   const Q = getQ();
@@ -39,16 +50,22 @@ export async function exportRespostes() {
   const wsMeta = wb.addWorksheet('_meta');
   wsMeta.state = 'veryHidden';
   wsMeta.addRow(['COMPETENCIA', currentCompetencyId]);
+  wsMeta.addRow(['EDICIO', getEdition()]);
   wsMeta.addRow(['Q', Q]);
   wsMeta.addRow(['LABELS', Array.from({ length: Q }, (_, i) => getItemLabel(i)).join(',')]);
   wsMeta.addRow(['TYPES',  Array.from({ length: Q }, (_, i) => getItemType(i)).join(',')]);
   wsMeta.addRow(['CENTRE', centreCfg.centre]);
   wsMeta.addRow(['CURS',   centreCfg.curs]);
+  // code=page of the scan, for the students whose sheet is known. Every row carries its code in the
+  // last column, so that sorting the rows by hand does not mix up pages or doubts.
+  const pages = Object.entries(getStuPages());
+  if (pages.length) wsMeta.addRow(['PAGES', pages.map(p => p.join('=')).join(',')]);
 
   const ws = wb.addWorksheet('Respostes');
   ws.columns = [
     { width: 24 },
     ...Array.from({ length: Q }, (_, i) => ({ width: getItemLabel(i).length > 2 ? 6.5 : 5 })),
+    { width: 6 },
   ];
   ws.views = [{ state: 'frozen', xSplit: 1, ySplit: 2 }];
 
@@ -78,8 +95,9 @@ export async function exportRespostes() {
   });
   ws.getRow(1).height = 20;
 
-  const lblValues = ['', ...Array.from({ length: Q }, (_, i) => getItemLabel(i))];
-  ws.addRow(lblValues);
+  writeLabels(ws, [...Array.from({ length: Q }, (_, i) => getItemLabel(i)), 'Codi']);
+  ws.getCell(2, Q + 2).font      = { size: 8, color: { argb: 'FF999999' } };
+  ws.getCell(2, Q + 2).alignment = { horizontal: 'center' };
   ranges.forEach(a => {
     const argb = 'FF' + a.color.replace('#', '');
     for (let i = a.start; i < a.end; i++) {
@@ -101,10 +119,11 @@ export async function exportRespostes() {
       if (type === 'bin') return v;
       return valDisplay(v, qi);
     });
-    const row = ws.addRow([stuNames[key] || key, ...dispAnswers]);
+    const row = ws.addRow([stuNames[key] || key, ...dispAnswers, Number(key)]);
     const bg = i % 2 === 0 ? WHITE : GREY;
     row.getCell(1).alignment = { horizontal: 'left' };
     row.getCell(1).font      = { size: 9 };
+    row.getCell(Q + 2).font  = { size: 8, color: { argb: 'FF999999' } };
     row.eachCell({ includeEmpty: true }, (cell, colNum) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
       if (colNum > 1) cell.alignment = { horizontal: 'center' };
@@ -118,16 +137,16 @@ export async function exportRespostes() {
   const blob = new Blob([buf2], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href = url; a.download = currentCompetencyId + '_respostes_cb4eso.xlsx'; a.click();
+  a.href = url; a.download = `${currentCompetencyId}_${getEdition()}_respostes_cb4eso.xlsx`; a.click();
   URL.revokeObjectURL(url);
   markSaved();
 }
 
 // ─── Full addicional "Log OMR" ────────────────────────────────────────
 //
-// Si en aquesta sessió s'ha fet un reconeixement automàtic (aiLog != null),
-// s'afegeix un full "Log OMR" al workbook amb el resum de cada pàgina:
-// model usat, data/hora, nom detectat, respostes vàlides i comentaris de la IA.
+// Si les respostes vénen d'una lectura òptica o d'un reconeixement amb IA (aiLog
+// != null), s'afegeix un full "Log OMR" al workbook amb el resum de cada pàgina:
+// mètode, data/hora, nom, respostes vàlides i comentaris.
 
 function _maybeAddOmrLogSheet(wb) {
   const aiLog = getAiLog();
@@ -140,7 +159,7 @@ function _maybeAddOmrLogSheet(wb) {
     { width: 14 },   // Respostes
     { width: 8  },   // Polèmiques (tricky, d=1)
     { width: 8  },   // Dubtes (doubt, d=2)
-    { width: 52 },   // Comentari IA
+    { width: 52 },   // Comentari
     { width: 10 },   // Estat
   ];
 
@@ -169,7 +188,7 @@ function _maybeAddOmrLogSheet(wb) {
 
   // ── Fila de capçaleres de columna ──
   const HDR_ARGB = 'FF1A4F8A';
-  const hdrRow = ws.addRow(['Pàgina', 'Nom detectat', 'Respostes vàl.', '⚑ Polèm.', '⚑ Dubt.', 'Comentari de la IA', 'Estat']);
+  const hdrRow = ws.addRow(['Pàgina', 'Nom', 'Respostes vàl.', '⚑ Polèm.', '⚑ Dubt.', 'Comentari', 'Estat']);
   hdrRow.height = 15;
   hdrRow.eachCell(cell => {
     cell.font      = { bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
@@ -225,14 +244,14 @@ function _maybeAddOmrLogSheet(wb) {
 
 // ─── Full tècnic "_flags" ─────────────────────────────────────────────
 //
-// Persisteix les flags d'incertesa de la IA per cel·la (0/1/2) en una matriu
+// Persisteix les flags d'incertesa de la lectura per cel·la (0/1/2) en una matriu
 // alumne × pregunta. Es crea només si hi ha flags actives a `_stuFlags` (i.e.,
 // l'usuari ha fet un reconeixement automàtic en aquesta sessió i encara no ha
 // editat totes les cel·les flagejades). El nom comença amb "_" per indicar
 // que és un full tècnic, paral·lel a "_meta": el podràs veure si l'obres,
 // però no entorpeix la lectura humana del workbook.
 //
-// Format: primera fila = capçalera ("Alumne", "Q01", "Q02", ..., "Q32").
+// Format: primera fila = capçalera ("Alumne", "Q01", "Q02", ...).
 // Cada fila següent = un alumne, en el mateix ordre que a "Respostes".
 // Cel·les: 0 (cap flag), 1 (tricky), 2 (doubt). Buit també vol dir 0 (cap flag).
 //
@@ -311,16 +330,19 @@ export async function importRespostes(input) {
 
     const wsMeta = wb2.getWorksheet('_meta');
     let importCompId = null, importLabels = null, importTypes = null;
-    let importCentre = null, importCurs = null;
+    let importEdition = LEGACY_EDITION;   // files saved before 2026-27 carry no edition
+    let importCentre = null, importCurs = null, importPages = '';
     if (wsMeta) {
       wsMeta.eachRow(row => {
         const k = String(row.getCell(1).value || '');
         const v = String(row.getCell(2).value || '');
         if (k === 'COMPETENCIA') importCompId = v;
+        if (k === 'EDICIO')      importEdition = v;
         if (k === 'LABELS')      importLabels = v.split(',');
         if (k === 'TYPES')       importTypes  = v.split(',');
         if (k === 'CENTRE')      importCentre = v;
         if (k === 'CURS')        importCurs   = v;
+        if (k === 'PAGES')       importPages  = v;
       });
     }
     if (importCentre || importCurs) {
@@ -332,35 +354,38 @@ export async function importRespostes(input) {
     }
 
     let currentCompetencyId = getCurrentCompetencyId();
-    if (importCompId && importCompId !== currentCompetencyId) {
+    if (importCompId && (importCompId !== currentCompetencyId || importEdition !== getEdition())) {
       if (!COMPETENCIES[importCompId]) {
         alert(`⚠ La competència "${importCompId}" del fitxer no és coneguda.\nNo es carregaran les dades.`);
         return;
       }
-      const targetLabel = COMPETENCIES[importCompId].label;
-      const currentLabel = COMPETENCIES[currentCompetencyId]?.label || currentCompetencyId;
+      if (!isAvailable(importEdition, importCompId)) {
+        alert(`⚠ El fitxer és de la prova ${importEdition}, que aquesta eina encara no té.\nNo es carregaran les dades.`);
+        return;
+      }
+      const targetLabel = `${COMPETENCIES[importCompId].label} · prova ${importEdition}`;
+      const currentLabel = `${COMPETENCIES[currentCompetencyId]?.label || currentCompetencyId} · prova ${getEdition()}`;
       if (!confirm(
-        `⚠ Atenció — l'arxiu de càlcul no correspon a la competència que estàs avaluant.\n\n` +
+        `⚠ Atenció — l'arxiu de càlcul no correspon a la prova que estàs avaluant.\n\n` +
         `Aquest fitxer és per a «${targetLabel}», però ara teniu «${currentLabel}» activa.\n\n` +
         `Voleu canviar a «${targetLabel}» i carregar les dades?`
       )) return;
-      _applyCompetency(importCompId);
+      _applyCompetency(importCompId, importEdition);
       currentCompetencyId = getCurrentCompetencyId();
-      if (getAnswerKey()) {
-        setAnswerKey(null);
-        document.getElementById('key-badge').style.display = 'none';
-        document.getElementById('btn-correct').disabled = true;
-      }
+      if (getAnswerKey()) forgetKey();
     }
 
     const Q = getQ();
+    const labelsNow = Array.from({ length: Q }, (_, i) => getItemLabel(i)).join(',');
+    if (importLabels && importLabels.map(l => l.trim()).join(',') !== labelsNow) {
+      alert(
+        `⚠ Els ítems del fitxer (${importLabels.length}) no coincideixen amb els de la prova ` +
+        `${getEdition()} (${Q}).\nNo es carregaran les dades.`
+      );
+      return;
+    }
     const ws2 = wb2.getWorksheet('Respostes');
     if (!ws2) { alert('No s\'ha trobat el full "Respostes" al fitxer.'); return; }
-
-    const r1c1 = String(ws2.getRow(1).getCell(1).value || '').trim();
-    const isNewFormat = importLabels !== null || (r1c1 === 'Nom');
-    const dataStartRow = isNewFormat ? 3 : 2;
-    const labelRowNum  = isNewFormat ? 2 : 1;
 
     const labelToIdx = {};
     if (importLabels) {
@@ -369,17 +394,27 @@ export async function importRespostes(input) {
       for (let qi = 0; qi < Q; qi++) labelToIdx[getItemLabel(qi)] = qi;
     }
 
-    const colToQi = {};
-    ws2.getRow(labelRowNum).eachCell((cell, colNum) => {
-      if (colNum === 1) return;
-      const lbl = String(cell.value || '').trim();
-      if (lbl in labelToIdx) colToQi[colNum] = labelToIdx[lbl];
-    });
-
-    const hasMappedCols = Object.keys(colToQi).length > 0;
-    if (!hasMappedCols) {
+    // The labels are in row 2. In files saved before the optical reader they are in row 3 (see
+    // writeLabels), without the column «Codi»; in the oldest ones, in row 1.
+    let colToQi = {}, codeCol = 0, labelRowNum = 0;
+    for (const n of [1, 2, 3]) {
+      const cols = {};
+      let code = 0;
+      ws2.getRow(n).eachCell((cell, colNum) => {
+        if (colNum === 1) return;
+        const lbl = String(cell.value || '').trim();
+        if (lbl in labelToIdx) cols[colNum] = labelToIdx[lbl];
+        else if (lbl === 'Codi') code = colNum;
+      });
+      if (Object.keys(cols).length > Object.keys(colToQi).length) {
+        [colToQi, codeCol, labelRowNum] = [cols, code, n];
+      }
+    }
+    if (!labelRowNum) {
       for (let qi = 0; qi < Q; qi++) colToQi[2 + qi] = qi;
     }
+    const hasNom = importLabels || String(ws2.getRow(1).getCell(1).value || '').trim() === 'Nom';
+    const dataStartRow = labelRowNum ? labelRowNum + 1 : hasNom ? 3 : 2;
 
     function toInternal(raw, qi) {
       if (!raw || raw === '') return null;
@@ -402,21 +437,25 @@ export async function importRespostes(input) {
       }
     }
 
-    const newStuMap = {}, newStuNames = {}, newStuOrder = [];
+    // Students are renumbered in the order of the rows. codeToIdx: the code of the row when the file
+    // was saved → the new ones (more than one if somebody pasted rows of another file).
+    const newStuMap = {}, newStuNames = {}, newStuOrder = [], codeToIdx = {};
     ws2.eachRow((row, rowNum) => {
       if (rowNum < dataStartRow) return;
-      const name = String(row.getCell(1).value || '').trim();
-      if (!name) return;
-      const idx = String(newStuOrder.length + 1);
-      newStuOrder.push(idx);
-      newStuNames[idx] = name;
       const answers = Array(Q).fill(null);
       Object.entries(colToQi).forEach(([colNum, qi]) => {
         if (qi >= Q) return;
         const rawVal = row.getCell(parseInt(colNum)).value;
         answers[qi] = toInternal(String(rawVal ?? ''), qi);
       });
+      const name = String(row.getCell(1).value || '').trim();
+      if (!name && answers.every(v => v === null)) return;
+      const idx = String(newStuOrder.length + 1);
+      newStuOrder.push(idx);
+      newStuNames[idx] = name || `alum_${idx}`;
       newStuMap[idx] = answers;
+      const code = codeCol ? row.getCell(codeCol).value : idx;
+      if (code) (codeToIdx[code] ??= []).push(idx);
     });
 
     if (!newStuOrder.length) { alert('No s\'ha trobat cap alumne al fitxer.'); return; }
@@ -429,9 +468,19 @@ export async function importRespostes(input) {
       )) return;
     }
 
+    resetStudents();
     setStuMap(newStuMap);
     setStuNames(newStuNames);
     setStuOrder(newStuOrder);
+    if (importPages) {
+      // Known pages of the scan. A student whose page is not certain gets none.
+      const newStuPages = Object.fromEntries(newStuOrder.map(k => [k, 0]));
+      importPages.split(',').forEach(p => {
+        const [code, page] = p.split('=');
+        if (codeToIdx[code]?.length === 1) newStuPages[codeToIdx[code][0]] = Number(page);
+      });
+      setStuPages(newStuPages);
+    }
 
     // Llegir el full "_flags" si existeix al workbook. Si hi és, s'estan
     // re-important les flags de la IA d'una sessió anterior — útil per a
@@ -443,19 +492,17 @@ export async function importRespostes(input) {
     const wsFlags = wb2.getWorksheet('_flags');
     if (wsFlags) {
       // Capçalera a la fila 1: ['Alumne', 'Q01', 'Q02', ...].
-      // Files 2..N: clau de l'alumne + valors 0/1/2 per pregunta.
-      // Mapeig per clau d'alumne (no per ordre de fila) per robustesa
-      // davant fitxers reordenats manualment.
+      // Files 2..N: codi de l'alumne + valors 0/1/2 per pregunta.
+      // El codi porta a la fila que en té el mateix a «Respostes», encara
+      // que s'hagin ordenat a mà.
       wsFlags.eachRow({ includeEmpty: false }, (row, rowNum) => {
         if (rowNum === 1) return;
-        const key = row.getCell(1).value;
-        const k   = key == null ? '' : String(key).trim();
-        if (!k || !newStuFlags[k]) return;   // alumne desconegut: ignorat
-        for (let q = 0; q < Q; q++) {
-          const raw = row.getCell(q + 2).value;
-          const v = Number(raw);
-          if (v === 1 || v === 2) newStuFlags[k][q] = v;
-        }
+        (codeToIdx[row.getCell(1).value] || []).forEach(k => {
+          for (let q = 0; q < Q; q++) {
+            const v = Number(row.getCell(q + 2).value);
+            if (v === 1 || v === 2) newStuFlags[k][q] = v;
+          }
+        });
       });
     }
 
@@ -466,6 +513,7 @@ export async function importRespostes(input) {
     setQIdx(qIdx);
     hideCompletePrompt();
     render();
+    syncPdfToCurrent();
 
     if (getAnswerKey()) document.getElementById('btn-correct').disabled = false;
 
@@ -534,7 +582,7 @@ export async function dlResultsXLSX() {
   });
   ws.getRow(1).height = 20;
 
-  ws.addRow(['', ...Array.from({ length: Q }, (_, i) => getItemLabel(i)), '', '']);
+  writeLabels(ws, Array.from({ length: Q }, (_, i) => getItemLabel(i)));
   ranges.forEach(a => {
     const argb = 'FF' + a.color.replace('#', '');
     for (let i = a.start; i < a.end; i++) {
@@ -602,6 +650,6 @@ export async function dlResultsXLSX() {
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = currentCompetencyId + '_resultats_cb4eso.xlsx'; a.click();
+  a.href = url; a.download = `${currentCompetencyId}_${getEdition()}_resultats_cb4eso.xlsx`; a.click();
   URL.revokeObjectURL(url);
 }

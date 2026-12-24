@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="styles/animations.css">
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/omr.css">
 </head><body>
 
 <!-- HEADER -->
@@ -26,7 +27,8 @@
         <button class="dd-item" id="dd-key-editor">🔑&nbsp; Introduir la clau</button>
         <button class="dd-item" id="btn-correct" disabled>📊&nbsp; Corregir i elaborar informes</button>
         <div class="dd-sep"></div>
-        <button class="dd-item" id="dd-ai-recognizer">🤖&nbsp; Reconeixement automàtic de respostes</button>
+        <button class="dd-item" id="dd-omr">🔎&nbsp; Lectura òptica dels fulls escanejats</button>
+        <button class="dd-item" id="dd-ai-recognizer">🤖&nbsp; Reconeixement amb IA (cal clau d'API)</button>
         <div class="dd-sep"></div>
         <button class="dd-item" id="dd-import-xlsx">📂&nbsp; Carregar dades</button>
         <button class="dd-item" id="dd-export-xlsx">💾&nbsp; Desar les dades introduïdes</button>
@@ -62,18 +64,20 @@
   <div class="hdr-right">
     <span class="key-loaded" id="key-badge" style="display:none"></span>
     <button class="flag-badge" id="btn-next-flag" data-level="1" style="display:none"
-            title="Saltar a la pròxima pregunta flagejada per la IA (drecera: Tab / Shift+Tab)">
+            title="Saltar a la pròxima resposta marcada per revisar (drecera: Tab / Shift+Tab)">
       ⚑ <span id="flag-count">0</span> a revisar
       <span class="flag-shortcut">Tab</span>
     </button>
     <span class="done-b" id="done-b" style="display:none">✓ complet</span>
+    <span class="hdr-comp" id="hdr-comp"></span>
     <div class="stu-code" id="stu-code">—</div>
   </div>
 
 </div>
 
 <input type="file" id="key-txt-file" accept=".txt" style="display:none">
-<input type="file" id="pdf-file"        accept=".pdf" style="display:none">
+<input type="file" id="pdf-file"        accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style="display:none">
+<input type="file" id="omr-files"       accept=".pdf,.jpg,.jpeg,.png,.webp" multiple style="display:none">
 <input type="file" id="ai-rec-pdf-file" accept=".pdf" style="display:none">
 <input type="file" id="import-xlsx-file" accept=".xlsx" style="display:none">
 
@@ -169,10 +173,14 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">
             <label style="font-size:.58rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Curs acadèmic</label>
-            <input id="sw-curs" class="name-input" type="text" placeholder="2025-2026"
+            <input id="sw-curs" class="name-input" type="text"
               style="width:160px;box-sizing:border-box"
              
              >
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label for="sw-edition" style="font-size:.58rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Edició de la prova</label>
+            <select id="sw-edition" class="name-input" style="width:100%;box-sizing:border-box"></select>
           </div>
         </div>
       </div>
@@ -219,9 +227,23 @@
           <span class="faq-chevron">▼</span>
         </button>
         <div class="faq-a">
-          Les respostes s'introdueixen manualment. Per exemple, si prems la tecla <code>1</code>, es selecciona la resposta «A»; amb la tecla <code>2</code>, la resposta «B», etc. El cursor avança automàticament.<br>
+          Si tens els fulls escanejats, ves a <strong>Accions → Lectura òptica dels fulls escanejats</strong> i el programa els llegeix (mira la pregunta següent).<br>
+          També es poden introduir manualment. Per exemple, si prems la tecla <code>1</code>, es selecciona la resposta «A»; amb la tecla <code>2</code>, la resposta «B», etc. El cursor avança automàticament.<br>
           Si un alumne ha deixat una resposta en blanc de manera intencional, o bé té una resposta invàlida perquè ha seleccionat més d'una resposta possible, has de prémer la tecla <code>0</code>.<br>
           Pots navegar entre preguntes amb les fletxes del teclat i clicar directament a qualsevol cel·la de la graella.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q">
+          Com funciona la lectura òptica dels fulls escanejats?
+          <span class="faq-chevron">▼</span>
+        </button>
+        <div class="faq-a">
+          Tria el PDF o les imatges: el programa troba les caselles, llegeix les respostes i t'ensenya, d'una en una, les que no veu clares. Després pots posar el nom de cada full i passar els alumnes a la graella.<br>
+          No fa servir cap IA ni cap clau, i els fulls no surten d'aquest navegador.<br>
+          Escaneja'ls en <strong>escala de grisos</strong>, a 200 ppp o més. En blanc i negre pur es perden els traços fluixos.<br>
+          Segueix les instruccions del full: compta la casella amb una X; una casella plena és una resposta anul·lada; i plena i encerclada, una de recuperada.
         </div>
       </div>
 
@@ -275,6 +297,17 @@
         </div>
       </div>
 
+      <div class="faq-item">
+        <button class="faq-q">
+          Quina diferència hi ha entre el curs acadèmic i l'edició de la prova?
+          <span class="faq-chevron">▼</span>
+        </button>
+        <div class="faq-a">
+          L'<strong>edició</strong> és la prova que corregeixes. El <strong>curs acadèmic</strong> és l'any en què l'ha feta l'alumnat.<br>
+          Si aquest any passes una prova alliberada d'un curs anterior, no coincideixen, i l'informe per a la família ho indica.
+        </div>
+      </div>
+
     </div>
     <div class="faq-footer">
       <button class="btn pri" id="btn-close-faq">Tancar</button>
@@ -298,7 +331,7 @@
     </div>
     <div class="centre-row">
       <label class="centre-lbl" for="curs-inp">Curs acadèmic</label>
-      <input class="name-input" id="curs-inp" type="text" placeholder="2025-2026" autocomplete="off" style="width:160px">
+      <input class="name-input" id="curs-inp" type="text" autocomplete="off" style="width:160px">
     </div>
     <div class="centre-footer">
       <button class="btn" id="btn-cancel-centre">Cancel·lar</button>
@@ -317,10 +350,13 @@
       Si es deixa en blanc s'assignarà<br>
       el nom <strong id="auto-name-preview">alum_1</strong>
     </div>
-    <div id="load-hint" style="display:none;font-size:.72rem;color:#1a4f8a;background:#e8f0f8;border:1px solid #90b4d8;border-radius:7px;padding:9px 13px;text-align:center;line-height:1.7;max-width:260px">
-      💡 Si es volen carregar dades introduïdes prèviament, cal prémer la tecla <kbd>Esc</kbd> i anar al menú <strong>Accions → Carregar dades</strong>
-    </div>
     <button class="btn pri" id="btn-confirm-student">Confirmar →</button>
+    <div class="first-hint" id="first-hint" style="display:none">
+      <button class="btn" id="btn-omr-from-modal">🔎 Llegir els fulls escanejats</button>
+      <p>
+        💡 Si es volen carregar dades introduïdes prèviament, cal prémer la tecla <kbd>Esc</kbd> i anar al menú <strong>Accions → Carregar dades</strong>
+      </p>
+    </div>
   </div>
 </div>
 
@@ -365,10 +401,91 @@
       <strong>+1</strong> resposta correcta &nbsp;·&nbsp; <strong>0</strong> resposta errònia o en blanc
     </div>
     <div style="font-size:.58rem;color:var(--text);text-align:center;line-height:1.5" id="correct-info">—</div>
+    <div class="correct-warn" id="correct-warn"></div>
     <div style="display:flex;gap:8px;margin-top:4px">
       <button class="btn" id="btn-close-correct">Cancel·lar</button>
       <button class="btn pri" id="btn-do-correct" disabled>Corregir →</button>
     </div>
+  </div>
+</div>
+
+<!-- LECTURA ÒPTICA (js/omr-ui.js) -->
+<div class="overlay off" id="omr-overlay">
+  <div class="omr-box" id="omr-box" role="dialog" aria-modal="true" aria-labelledby="omr-titol">
+    <div class="omr-cap">
+      <div class="m-title" id="omr-titol">🔎 Lectura òptica dels fulls</div>
+      <button class="btn" id="omr-btn-close">Tancar</button>
+    </div>
+
+    <!-- 1 · triar els fitxers -->
+    <section id="omr-tria">
+      <button class="omr-fitxers" id="omr-btn-tria">
+        <b>📄 Triar els fulls escanejats</b>
+        <span>PDF, JPG o PNG. En pots triar uns quants alhora, o arrossegar-los aquí.</span>
+      </button>
+      <p class="omr-error" id="omr-error" role="alert"></p>
+      <ul class="omr-consells">
+        <li>Tens oberta <b id="omr-prova"></b>. Si els fulls són d'una altra competència, t'avisaré.</li>
+        <li>Escaneja'ls en <b>escala de grisos</b>, no en blanc i negre, a 200 ppp o més. Els dorsos no fan nosa.</li>
+        <li>Tot passa en aquest navegador. Els fulls no s'envien enlloc.</li>
+      </ul>
+    </section>
+
+    <!-- 2 · lectura en marxa -->
+    <section id="omr-llegint" hidden>
+      <div class="omr-progres"><div id="omr-barra"></div></div>
+      <p id="omr-estat" role="status"></p>
+      <button class="btn" id="omr-btn-anulla">Anul·lar la lectura</button>
+    </section>
+
+    <!-- 3 · resum -->
+    <section id="omr-resum" hidden>
+      <h2 id="omr-resum-titol"></h2>
+      <p id="omr-resum-sub"></p>
+      <div class="omr-botons">
+        <button class="btn pri omr-gran" id="omr-btn-revisa"></button>
+        <button class="btn omr-gran" id="omr-btn-noms"></button>
+      </div>
+      <div class="omr-botons" id="omr-carrega"></div>
+      <p class="omr-ajuda" id="omr-carrega-nota"></p>
+      <ul id="omr-avisos"></ul>
+      <button class="btn" id="omr-btn-nova">Llegir uns altres fulls</button>
+    </section>
+
+    <!-- 4 · revisió dels dubtes -->
+    <section id="omr-revisa" hidden>
+      <div class="omr-cap">
+        <button class="btn" id="omr-btn-surt">Resum</button>
+        <b id="omr-compta"></b>
+        <span id="omr-quin"></span>
+        <button class="btn" id="omr-btn-enrere" title="Dubte anterior (←)" aria-label="Dubte anterior">←</button>
+        <button class="btn" id="omr-btn-endavant" title="Deixar-lo i passar al següent (→)" aria-label="Dubte següent">→</button>
+      </div>
+      <div class="omr-dos">
+        <div class="omr-plana"><canvas id="omr-plana" role="img" aria-label="Full sencer"></canvas></div>
+        <div id="omr-dubte"></div>
+      </div>
+    </section>
+
+    <!-- 5 · de qui és cada full -->
+    <section id="omr-noms" hidden>
+      <div class="omr-cap">
+        <b id="omr-noms-compta"></b>
+        <span></span>
+        <button class="btn pri" id="omr-noms-surt">Fet</button>
+      </div>
+      <details class="omr-llista-bloc">
+        <summary>Llista de la classe (opcional)</summary>
+        <p>
+          Enganxa-hi els noms, un per línia. Llavors només cal escriure'n el començament i prémer Retorn; i si els
+          fulls van en el mateix ordre que la llista, es poden omplir tots de cop. La llista no surt d'aquesta pàgina.
+        </p>
+        <textarea id="omr-llista" rows="5" spellcheck="false" aria-label="Llista de la classe"></textarea>
+        <button class="btn" id="omr-btn-ordre">Omplir-los per ordre de llista</button>
+      </details>
+      <p class="omr-ajuda" id="omr-llista-info" role="status"></p>
+      <div id="omr-noms-files"></div>
+    </section>
   </div>
 </div>
 
@@ -415,9 +532,6 @@
       style="width:100%;margin-bottom:14px;padding:6px 8px;font-size:.72rem;
              border:1.5px solid var(--border);border-radius:6px;background:var(--surface);
              color:var(--text);font-family:var(--font-mono)">
-      <option value="mat">Matemàtiques (32 ítems, abcd)</option>
-      <option value="cat">Llengua catalana (44 ítems, abcd + V/F)</option>
-      <option value="ct">Científico-tecnològica (40 ítems, abcd/abcde/bin)</option>
     </select>
 
     <!-- Model i resolució -->

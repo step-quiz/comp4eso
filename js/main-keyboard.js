@@ -25,22 +25,16 @@ import { nextStu } from './navigation.js';
 export function initMainKeyboard() {
   document.addEventListener('keydown', e => {
     const Q = getQ();
-    if (isKeyEditorOpen()) return;  // key editor has its own handler
-
-    const anyModalOpen =
-      !document.getElementById('stu-overlay').classList.contains('off')     ||
-      !document.getElementById('cfg-overlay').classList.contains('off')     ||
-      !document.getElementById('comp-overlay').classList.contains('off')    ||
-      !document.getElementById('results-overlay').classList.contains('off') ||
-      !document.getElementById('correct-overlay').classList.contains('off') ||
-      !document.getElementById('faq-overlay').classList.contains('off')     ||
-      !document.getElementById('centre-overlay').classList.contains('off');
-
-    if (anyModalOpen) return;
-    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    // Every dialog is an .overlay: a new one is covered without touching this.
+    if (isKeyEditorOpen() || document.querySelector('.overlay:not(.off)')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    // Browser shortcuts (Ctrl+0, Cmd+C…), a key already handled, and Shift or Ctrl on their own.
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'].includes(e.key)) return;
 
     if (isStuCompletePrompt()) {
       e.preventDefault();
+      if (e.repeat) return;   // the key that completed the student, still held down
       hideCompletePrompt();
       if (e.key === 'Escape') { setQIdx(Q - 1); render(); }
       else nextStu();
@@ -67,11 +61,13 @@ export function initMainKeyboard() {
       return;
     }
 
+    if (e.repeat) return;   // a key held down answers one question, not several
     const keyCfg = getKeyCfg();
     const lk = normalizeKey(e);
     if (lk === keyCfg.erase) { e.preventDefault(); goBack(); return; }
 
     const qIdx = getQIdx();
+    if (qIdx >= Q) return;    // complete student: no question under the cursor
     const _type = getItemType(qIdx);
     const answerMap = (_type === 'vf' || _type === 'bin')
       ? { [keyCfg.V]: 'A', [keyCfg.F]: 'B', [keyCfg.blank]: '_' }

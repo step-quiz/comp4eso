@@ -95,6 +95,7 @@ export function goBack() {
     stuMap[stuOrder[newCur]][qIdx] = null;
     clearStudentFlag(stuOrder[newCur], qIdx);
     markUnsaved();
+    syncPdfToCurrent();
   }
   render();
 }

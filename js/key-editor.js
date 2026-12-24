@@ -3,19 +3,19 @@
 // a key from .txt file, save the key to .txt, complete-on-keyboard editor.
 // ═══════════════════════════════════════════════════════════════════════
 
-import { COMPETENCIES } from '../data/competencies.js';
+import {
+  COMPETENCIES, LEGACY_EDITION, getEdition, isAvailable,
+} from '../data/competencies.js';
 import {
   getCurrentCompetencyId,
-  getStuMap, getStuFlags, getStuNames, getStuOrder,
-  setCurIdx, setQIdx,
+  getStuOrder,
   getAnswerKey, setAnswerKey,
-  markSaved,
 } from './state.js';
-import { getQ, getAmbitForQ, getAmbitRanges, getItemType, valDisplay } from './render.js';
+import { getQ, getAmbitForQ, getItemType, valDisplay } from './render.js';
 import { getKeyCfg, normalizeKey } from './keyboard.js';
-import { makeCell } from './grid.js';
+import { buildColumns } from './grid.js';
 import { showToast } from './ui.js';
-import { hideCompletePrompt } from './student-modal.js';
+import { resetStudents } from './student-modal.js';
 
 // Internal local state
 let keyDraft      = null;
@@ -48,6 +48,13 @@ export function closeKeyEditor() {
   if (_pendingAfterKey !== null) _afterKeyEditorFn();
 }
 
+/** Drops the active key: it belongs to a test that is no longer open. */
+export function forgetKey() {
+  setAnswerKey(null);
+  document.getElementById('key-badge').style.display = 'none';
+  document.getElementById('btn-correct').disabled    = true;
+}
+
 export function confirmKeyEditor() {
   const filled = keyDraft ? keyDraft.filter(v => v !== null).length : 0;
   if (!filled) { alert('Introduïu almenys una resposta.'); return; }
@@ -68,39 +75,8 @@ export function buildKeyGrid() {
     prefix: 'k',
     onClick: qi => { keyDraftQIdx = qi; renderKey(); },
   };
-  const id   = getCurrentCompetencyId();
-  const comp = COMPETENCIES[id];
   // 'default' is the pre-wizard placeholder; nothing to render yet.
-  if (!comp || !comp.layout) return;
-
-  const ranges    = getAmbitRanges();
-  const colGroups = comp.layout.map(group => group.map(i => ranges[i]));
-
-  grid.style.display = 'grid';
-  grid.style.gridTemplateColumns = '1fr 1fr';
-  grid.style.gap = '8px';
-  grid.style.alignItems = 'stretch';
-  grid.classList.add('grid-narrow');
-  colGroups.forEach(group => {
-    const colEl = document.createElement('div');
-    colEl.className = 'mat-col';
-    group.forEach(range => {
-      const sect = document.createElement('div');
-      sect.className = 'sect';
-      sect.style.flex = String(range.questions);
-      const hdr = document.createElement('div');
-      hdr.className = 'sect-hdr';
-      hdr.style.background = range.color;
-      hdr.textContent = range.name.toUpperCase();
-      const cells = document.createElement('div');
-      cells.className = 'cells';
-      for (let i = 0; i < range.questions; i++) {
-        cells.appendChild(makeCell(range.start + i, range.color, opts));
-      }
-      sect.appendChild(hdr); sect.appendChild(cells); colEl.appendChild(sect);
-    });
-    grid.appendChild(colEl);
-  });
+  if (getCurrentCompetencyId() !== 'default') buildColumns(grid, opts);
 }
 
 export function renderKey() {
@@ -168,13 +144,14 @@ export function saveKeyTxt() {
   const id = getCurrentCompetencyId();
   const lines = [
     `COMPETENCIA=${id}`,
+    `EDICIO=${getEdition()}`,
     `Q=${Q}`,
     `RESPOSTES=${keyDraft.map(v => v || '').join(',')}`,
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
-  a.href = url; a.download = id + '_clau_cb4eso.txt'; a.click();
+  a.href = url; a.download = `${id}_${getEdition()}_clau_cb4eso.txt`; a.click();
   URL.revokeObjectURL(url);
 }
 
@@ -195,37 +172,32 @@ export function loadKeyTxt(input) {
         if (m) data[m[1]] = m[2];
       }
       let currentId = getCurrentCompetencyId();
-      if (data.COMPETENCIA && data.COMPETENCIA !== currentId) {
-        if (!COMPETENCIES[data.COMPETENCIA]) {
-          alert(`⚠ La competència "${data.COMPETENCIA}" del fitxer no és coneguda.\nNo es carregarà la clau.`);
+      // Keys saved before 2026-27 carry no edition: they are all from LEGACY_EDITION.
+      const fileComp    = data.COMPETENCIA || currentId;
+      const fileEdition = data.EDICIO || LEGACY_EDITION;
+      if (fileComp !== currentId || fileEdition !== getEdition()) {
+        if (!COMPETENCIES[fileComp]) {
+          alert(`⚠ La competència "${fileComp}" del fitxer no és coneguda.\nNo es carregarà la clau.`);
           return;
         }
-        const targetLabel  = COMPETENCIES[data.COMPETENCIA].label;
-        const currentLabel = COMPETENCIES[currentId]?.label || currentId;
+        if (!isAvailable(fileEdition, fileComp)) {
+          alert(`⚠ La clau és de la prova ${fileEdition}, que aquesta eina encara no té.\nNo es carregarà la clau.`);
+          return;
+        }
+        const targetLabel  = `${COMPETENCIES[fileComp].label} · prova ${fileEdition}`;
+        const currentLabel = `${COMPETENCIES[currentId]?.label || currentId} · prova ${getEdition()}`;
         const stuOrder = getStuOrder();
         const extraWarn = stuOrder.length > 0
-          ? `\n\n⚠ Si continueu, es perdran els ${stuOrder.length} alumne${stuOrder.length !== 1 ? 's' : ''} introduïts (les respostes són d'una competència diferent).`
+          ? `\n\n⚠ Si continueu, es perdran els ${stuOrder.length} alumne${stuOrder.length !== 1 ? 's' : ''} introduïts (les respostes són d'una prova diferent).`
           : '';
         if (!confirm(
-          `Aquest arxiu és per a la competència «${targetLabel}», ` +
+          `Aquest arxiu és per a «${targetLabel}», ` +
           `però ara teniu «${currentLabel}» activa.\n\n` +
           `Voleu canviar a «${targetLabel}» i carregar la clau?` +
           extraWarn
         )) return;
-        if (stuOrder.length > 0) {
-          const stuMap   = getStuMap();
-          const stuFlags = getStuFlags();
-          const stuNames = getStuNames();
-          Object.keys(stuMap).forEach(k => delete stuMap[k]);
-          Object.keys(stuFlags).forEach(k => delete stuFlags[k]);
-          Object.keys(stuNames).forEach(k => delete stuNames[k]);
-          stuOrder.length = 0;
-          setCurIdx(-1);
-          setQIdx(0);
-          hideCompletePrompt();
-          markSaved();
-        }
-        _applyCompetency(data.COMPETENCIA);
+        if (stuOrder.length > 0) resetStudents();
+        _applyCompetency(fileComp, fileEdition);
         currentId = getCurrentCompetencyId();
         if (keyEditorOpen) buildKeyGrid();
       }

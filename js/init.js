@@ -40,7 +40,7 @@ import {
   showToast, openFaq, closeFaq, toggleFaq,
   toggleDropdown, closeDropdowns, closeOverlay,
   initUiListeners,
-  setCloseSettingsFn, setCloseKeyEditorFn,
+  setCloseSettingsFn, setCloseKeyEditorFn, setCloseOmrFn,
 } from './ui.js';
 import {
   openCentreModal, closeCentreModal, saveCentreModal,
@@ -59,6 +59,7 @@ import {
   openAiRecognizer, closeAiRecognizer,
   startAiRecognition, processAiPdf,
 } from './ai-recognizer.js';
+import { openOmr, closeOmr, initOmrListeners } from './omr-ui.js';
 
 // ─── 1. Wire setter-injection callbacks ───────────────────────────────
 setOpenModalFn(openModal);
@@ -68,6 +69,7 @@ setGenerateInformesFn(generateInformes);
 setOnCentreChanged(updateCentreFromWizard);
 setCloseSettingsFn(closeSettings);
 setCloseKeyEditorFn(closeKeyEditor);
+setCloseOmrFn(closeOmr);
 
 // ─── 2. Initial setup ─────────────────────────────────────────────────
 loadKeyCfg();
@@ -83,6 +85,7 @@ initCentreModalKeydown();
 initPdfResizeListener();
 initUiListeners();
 initMainKeyboard();
+initOmrListeners();
 
 // ─── 4. Wire DOM event handlers (replacing inline `on*=` attributes) ──
 function on(id, evt, fn) {
@@ -108,6 +111,7 @@ on('btn-next-flag', 'click', () => {
 on('dd-accions-trigger', 'click', () => toggleDropdown('dd-accions'));
 on('dd-cfg-trigger',     'click', () => toggleDropdown('dd-cfg'));
 
+on('dd-omr',           'click', () => { closeDropdowns(); openOmr(); });
 on('dd-ai-recognizer', 'click', () => { closeDropdowns(); openAiRecognizer(); });
 
 // Dropdown items — Accions
@@ -152,6 +156,7 @@ on('btn-accept-warning', 'click', acceptWarning);
 
 // Student modal
 on('btn-confirm-student', 'click', confirmStudent);
+on('btn-omr-from-modal',  'click', openOmr);
 
 // PDF zoom buttons
 on('btn-pdf-zoom-out', 'click', () => changePdfZoom(-0.15));

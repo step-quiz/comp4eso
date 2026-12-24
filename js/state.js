@@ -35,17 +35,19 @@ export function getDefaultCurs() {
 
 // ── Module-private state ──
 let _stuMap            = {};        // key → answers[]
-// Flags d'incertesa de la IA, en paral·lel a _stuMap. Cada array té la mateixa
+// Flags d'incertesa de la lectura (IA o òptica), en paral·lel a _stuMap. Cada array té la mateixa
 // longitud que el de respostes, amb un d'aquests valors per posició:
 //   null  → cap flag (ítem fàcil, o l'usuari ja ha revisat manualment)
 //   1     → "tricky": la IA ha resolt el cas però hi havia ambigüitat estructural
 //           (anul·lacions, reanul·lacions, marques múltiples interpretades amb regles)
-//   2     → "doubt":  la IA dubta de la lectura (marca tènue, ambigüitat no resolta)
+//   2     → "doubt":  la IA dubta de la lectura (marca tènue, ambigüitat no resolta), o és un
+//           dubte de la lectura òptica que ningú no ha confirmat
 // Es poblen quan es carreguen els resultats del reconeixement automàtic, i
 // s'esborren a mida que l'usuari edita una cel·la flagejada.
 let _stuFlags          = {};        // key → flags[]  (null | 1 | 2)
 let _stuNames          = {};        // key → display name
 let _stuOrder          = [];        // string[] — insertion order
+let _stuPages          = {};        // key → page of the open document (0: none). No entry: page = position in stuOrder
 let _curIdx            = -1;
 let _qIdx              = 0;
 let _stuCompletePrompt = false;
@@ -67,7 +69,7 @@ let _pdfZoom = 1.0;
 
 // Log estructurat del darrer reconeixement OMR (transient, no persistit).
 // null = no s'ha fet cap reconeixement en aquesta sessió.
-// { model, runAt, entries: [{page,name,valid,total,comment,failed,error}] }
+// { model, runAt, entries: [{page,name,valid,total,tricky,doubt,comment,failed,error}] }
 let _aiLog = null;
 
 // ── Getters ──
@@ -75,6 +77,7 @@ export const getStuMap              = () => _stuMap;
 export const getStuFlags            = () => _stuFlags;
 export const getStuNames            = () => _stuNames;
 export const getStuOrder            = () => _stuOrder;
+export const getStuPages            = () => _stuPages;
 export const getCurIdx              = () => _curIdx;
 export const getQIdx                = () => _qIdx;
 export const isStuCompletePrompt    = () => _stuCompletePrompt;
@@ -97,6 +100,7 @@ export const setStuMap              = v => { _stuMap = v; };
 export const setStuFlags            = v => { _stuFlags = v; };
 export const setStuNames            = v => { _stuNames = v; };
 export const setStuOrder            = v => { _stuOrder = v; };
+export const setStuPages            = v => { _stuPages = v; };
 export const setCurIdx              = v => { _curIdx = v; };
 export const setQIdx                = v => { _qIdx = v; };
 export const setStuCompletePrompt   = v => { _stuCompletePrompt = v; };

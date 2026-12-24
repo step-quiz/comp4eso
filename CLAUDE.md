@@ -33,6 +33,10 @@ repositori, si n'hi ha més avall, manen sobre aquestes quan diuen una altra cos
 **CompBàsiques 4t ESO — refactored.** Llegeix primer:
 
 - [`README.md`](README.md)
-- [`REFACTOR_GUIDE.md`](REFACTOR_GUIDE.md)
+- [`NEW_EDITION.md`](NEW_EDITION.md), per afegir les dades d'una prova nova
+- [`js/omr/README.md`](js/omr/README.md), abans de tocar la lectura òptica dels fulls
+- [`REFACTOR_GUIDE.md`](REFACTOR_GUIDE.md) (històric)
 
-No hi ha proves automàtiques: comprova els canvis obrint les pàgines al navegador.
+Proves: si canvies res de `data/`, `node tools/check-data.mjs`; si canvies res de `js/omr/`,
+`node --test proves/omr/logica.test.mjs` i `cd proves/omr && python3 avalua.py` (els «errors» han de ser 0). La resta
+no té proves automàtiques: comprova-la obrint les pàgines al navegador. Cap full escanejat d'un alumne al repositori.

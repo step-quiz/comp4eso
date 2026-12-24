@@ -392,7 +392,7 @@ footer {
     <p class="sub">Agrega els xlsx de resultats de cada competència bàsica de 4t&nbsp;ESO i obté la distribució d'alumnes per tram (baixa · mitjana-baixa · mitjana-alta · alta) sobre el total del curs.</p>
     <div class="curs-row">
       <label for="curs">Curs</label>
-      <input id="curs" value="25-26" maxlength="10">
+      <input id="curs" maxlength="10">
     </div>
   </header>
 
@@ -710,6 +710,13 @@ async function exportPNG() {
 }
 
 /* ───────── INIT ───────── */
+// Academic year in progress: from 1 September to 31 August
+function defaultCurs() {
+  const now = new Date();
+  const y = now.getFullYear() - (now.getMonth() < 8 ? 1 : 0);
+  return `${String(y).slice(2)}-${String(y + 1).slice(2)}`;
+}
+$('#curs').value = defaultCurs();
 buildZones();
 renderResults();
 

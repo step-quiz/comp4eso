@@ -5,7 +5,9 @@
 // startup flow together (centre → key/student → pdf).
 // ═══════════════════════════════════════════════════════════════════════
 
-import { COMPETENCIES } from '../data/competencies.js';
+import {
+  COMPETENCIES, EDITIONS, getEdition, setEdition, defaultEdition, isAvailable,
+} from '../data/competencies.js';
 import {
   setCurrentCompetencyId, setAmbits, setCentreCfg, getCentreCfg, getDefaultCurs,
 } from './state.js';
@@ -33,23 +35,46 @@ export function selectOpt(btn) {
   document.querySelectorAll(`.sopt[data-col="${col}"]`).forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   startupSel[col] = btn.dataset.val;
+  if (col === 'comp') fillEditions(btn.dataset.val);
   const allDone = startupSel.comp && startupSel.key;
   document.getElementById('startup-go').disabled = !allDone;
 }
 
-export function applyCompetency(id) {
+/**
+ * Lists the test editions in the wizard. Those without complete data for the
+ * chosen competency stay visible but disabled.
+ */
+function fillEditions(compId) {
+  const sel = document.getElementById('sw-edition');
+  const def = defaultEdition(compId);
+  sel.replaceChildren(...EDITIONS.map(e => {
+    const status = compId
+      ? e.checks[compId].status
+      : Object.values(e.checks).some(c => c.status === 'ok') ? 'ok' : 'pending';
+    const note = status === 'ok' ? '' : status === 'error'
+      ? ' · dades amb errors'
+      : ` · pendent${e.when ? ` (${e.when})` : ''}`;
+    const opt = new Option(e.id + note, e.id, false, e.id === def);
+    opt.disabled = status !== 'ok';
+    return opt;
+  }));
+}
+
+export function applyCompetency(id, editionId = defaultEdition(id)) {
+  setEdition(isAvailable(editionId, id) ? editionId : defaultEdition(id));
   setCurrentCompetencyId(id);
   const comp = COMPETENCIES[id];
   if (comp && comp.kind === 'ambits-based' && comp.defaultAmbits) {
     setAmbits(comp.defaultAmbits.map(a => ({ ...a })));
   }
+  document.getElementById('hdr-comp').textContent = `${comp.label} · prova ${getEdition()}`;
   buildGrid();
   render();
 }
 
 export function startApp() {
   const { comp, key } = startupSel;
-  applyCompetency(comp);
+  applyCompetency(comp, document.getElementById('sw-edition').value);
   document.getElementById('comp-overlay').classList.add('off');
   _pendingAfterWarning = key;
   // Skip warning if user previously opted out
@@ -94,4 +119,7 @@ export function initStartupPrefill() {
   // space) so the user can append their specific institute name directly.
   document.getElementById('sw-centre').value = cfg.centre;
   document.getElementById('sw-curs').value = cfg.curs;
+  document.getElementById('sw-curs').placeholder = getDefaultCurs();
+  document.getElementById('curs-inp').placeholder = getDefaultCurs();
+  fillEditions(null);
 }

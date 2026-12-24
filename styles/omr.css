@@ -1,0 +1,127 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   omr.css — Lectura òptica dels fulls (js/omr-ui.js).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.omr-box {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px 22px 20px; width: min(640px, 96vw); max-height: 94vh; overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,.2); font-size: .74rem; line-height: 1.55;
+}
+.omr-box[data-pas="revisa"] {
+  width: min(1240px, 98vw); height: 95vh; max-height: none;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.omr-box[data-pas="noms"] {
+  width: min(900px, 98vw); display: flex; flex-direction: column; overflow: hidden;
+}
+/* la revisió i els noms porten la seva capçalera */
+.omr-box[data-pas="revisa"] > .omr-cap, .omr-box[data-pas="noms"] > .omr-cap { display: none; }
+.omr-box [hidden] { display: none !important; }
+.omr-box section { display: flex; flex-direction: column; gap: 14px; }
+.omr-box .btn { font-size: .7rem; padding: 6px 13px; }
+.omr-box h2 { font-size: 1.15rem; color: var(--accent); line-height: 1.2; }
+.omr-box h3 { font-size: 1.05rem; line-height: 1.2; }
+.omr-cap { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.omr-cap .m-title { flex: 1; font-size: .68rem; }
+.omr-cap > b { font-size: .85rem; color: var(--accent); white-space: nowrap; }
+.omr-cap > span { flex: 1; color: var(--muted); }
+.omr-box .omr-gran { font-size: .8rem; padding: 10px 18px; border-radius: 7px; white-space: normal; }
+.omr-botons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.omr-botons p { width: 100%; }
+.omr-error { color: #b3261e; font-weight: 600; }
+.omr-error:empty { display: none; }
+.omr-ajuda { color: var(--muted); }
+.omr-ajuda b { color: var(--text); }
+.omr-ajuda:empty { display: none; }
+
+/* ── 1 · Triar els fitxers ── */
+.omr-fitxers {
+  font-family: inherit; cursor: pointer; color: var(--text); background: var(--f-bg);
+  border: 2px dashed var(--f-brd); border-radius: 10px; padding: 26px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
+}
+.omr-fitxers b { font-size: .95rem; color: var(--accent); }
+.omr-fitxers span { font-size: .68rem; color: var(--muted); }
+.omr-fitxers:hover, .sobre .omr-fitxers { border-color: var(--accent); }
+.omr-consells { padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
+.omr-consells b { color: var(--text); }
+
+/* ── 2 · Lectura en marxa ── */
+#omr-llegint { padding: 24px 0 4px; align-items: center; text-align: center; }
+.omr-progres { width: 100%; height: 8px; border-radius: 6px; overflow: hidden; background: var(--border); }
+#omr-barra { height: 100%; width: 0; background: var(--acc-hi); transition: width .25s; }
+
+/* ── 3 · Resum ── */
+#omr-carrega { border-top: 1px solid var(--border); padding-top: 14px; }
+#omr-carrega-nota { margin-top: -6px; }
+#omr-btn-nova { align-self: flex-start; }
+#omr-avisos { padding: 12px 0 0 18px; display: grid; gap: 6px; border-top: 1px solid var(--border); }
+
+/* ── 4 · Revisió ── */
+#omr-revisa { flex: 1; min-height: 0; gap: 0; }
+.omr-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.omr-plana { overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.omr-plana canvas { display: block; width: 100%; height: auto; }
+#omr-dubte { overflow-y: auto; display: flex; flex-direction: column; gap: 11px; padding: 0 4px 2px 0; }
+#omr-dubte > * { flex-shrink: 0; }
+.omr-retall { width: 100%; max-width: 560px; height: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.omr-valors { display: flex; flex-wrap: wrap; gap: 8px; }
+.omr-valor {
+  font-family: inherit; cursor: pointer; color: var(--text); background: var(--panel);
+  border: 2px solid var(--border); border-radius: 8px; padding: 9px 14px; min-width: 58px;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+}
+.omr-valor b { font-size: .95rem; }
+.omr-valor kbd, .omr-ajuda kbd { font-size: .66rem; padding: 0 5px; }
+.omr-valor:hover { border-color: var(--accent); background: var(--f-bg); }
+.omr-valor.actual { border-color: var(--acc-hi); background: var(--f-bg); }
+.omr-totes { display: grid; grid-auto-flow: column; grid-template-rows: repeat(12, auto); grid-auto-columns: minmax(0, 1fr); gap: 2px 12px; max-width: 480px; }
+.omr-totes span { display: flex; justify-content: space-between; padding: 2px 8px; border-radius: 4px; background: var(--f-bg); color: var(--muted); }
+.omr-totes b { color: var(--text); }
+.omr-totes .mal { background: #fff8e5; box-shadow: inset 3px 0 #e0a100; }
+.omr-peu { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── 5 · Noms ── */
+#omr-noms { min-height: 0; gap: 10px; }
+#omr-noms > * { flex-shrink: 0; }
+.omr-llista-bloc { border: 1px solid var(--border); border-radius: 7px; padding: 8px 12px; }
+.omr-llista-bloc summary { cursor: pointer; font-weight: 700; }
+.omr-llista-bloc p { color: var(--muted); margin-top: 8px; }
+#omr-llista {
+  display: block; width: 100%; margin: 8px 0; padding: 8px 10px; resize: vertical;
+  font: inherit; font-size: .68rem; color: var(--text); background: var(--bg);
+  border: 1.5px solid var(--border); border-radius: 6px;
+}
+#omr-llista:focus { outline: none; border-color: var(--accent); }
+#omr-noms .name-input { font-size: .82rem; }
+#omr-noms #omr-noms-files { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 10px; align-content: start; }
+.omr-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.omr-fila > div { display: grid; gap: 5px; justify-items: start; padding-right: 6px; }
+.omr-pag { font-size: .62rem; color: var(--muted); }
+.name-input.repetit { border-color: #e0a100; background: #fff8e5; }
+.omr-suggerit { font: inherit; font-size: .7rem; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 1.2em; }
+.omr-suggerit:empty { display: none; }
+.omr-box .omr-salta { font-size: .62rem; padding: 3px 9px; }
+
+@media (max-width: 760px) {
+  .omr-box { padding: 12px 12px 16px; }
+  .omr-dos { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 34vh) minmax(0, 1fr); }
+  .omr-valor { padding: 11px 12px; }
+  .omr-valor kbd, #omr-dubte .omr-ajuda { display: none; }  /* sense teclat, l'opció ressaltada és la que ha llegit */
+  .omr-fila { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+
+/* ── El modal d'alumne nou, quan encara no n'hi ha cap ── */
+.first-hint {
+  display: flex; flex-direction: column; align-items: center; gap: 13px; max-width: 280px;
+  font-size: .72rem; line-height: 1.7; text-align: center; color: var(--accent);
+}
+.first-hint p { background: var(--f-bg); border: 1px solid var(--f-brd); border-radius: 7px; padding: 9px 13px; }
+.first-hint .btn { font-size: .7rem; padding: 7px 14px; }
+
+/* ── Avisos de la finestra de corregir ── */
+.correct-warn { font-size: .62rem; line-height: 1.5; color: #8a5a00; font-weight: 700; max-width: 340px; display: grid; gap: 6px; }
+.correct-warn:empty { display: none; }
+
+/* Els missatges de la lectura òptica poden ser llargs: que no surtin de la pantalla */
+#toast { white-space: normal; max-width: min(92vw, 60em); width: max-content; text-align: center; }
