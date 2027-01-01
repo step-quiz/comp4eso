@@ -1,0 +1,146 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   estil/quart.css — El que només surt al corrector de 4t. La resta és a
+   comu/estil/.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+input.camp-grup {
+  width: 11em;
+}
+.grup-nou {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Posar els noms ─── */
+.finestra-noms textarea {
+  width: 100%;
+}
+.compte-noms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 34px;
+}
+.files-noms {
+  display: grid;
+  border-top: 1px solid var(--linia);
+}
+.fila-nom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--linia);
+}
+.fila-nom canvas {
+  width: 100%;
+  max-height: 170px;
+  border: 1px solid var(--linia);
+  border-radius: 6px;
+  background: #fff;
+  object-fit: contain;
+}
+.fila-nom > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.fila-nom input {
+  width: 100%;
+}
+.fila-nom small {
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+
+/* ─── La clau ─── */
+.clau-llista {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.clau-llista button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  width: 100%;
+  padding: 7px 11px;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.clau-llista button:hover,
+.clau-llista .ara {
+  box-shadow: inset 0 0 0 1px var(--blau-viu);
+}
+.clau-llista b {
+  min-width: 13em;
+}
+.clau-llista .fet span {
+  color: var(--verd);
+}
+.clau-llista .mig span {
+  color: var(--ambre);
+}
+.clau-llista .cap span {
+  color: var(--tinta-2);
+}
+
+/* ─── Resultats ─── */
+.nivell-assolit.NA {
+  color: #b32c1f;
+}
+.nivell-assolit.AS {
+  color: #8f5600;
+}
+.nivell-assolit.AN {
+  color: #1a5276;
+}
+.nivell-assolit.AE {
+  color: #17693a;
+}
+.resultats .habilitat {
+  min-width: 15em;
+  white-space: normal;
+}
+.resultats .proporcio {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.resultats .proporcio > span {
+  width: 70px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--linia-fluixa);
+  overflow: hidden;
+}
+.resultats .proporcio i {
+  display: block;
+  height: 100%;
+  background: var(--blau-viu);
+}
+
+/* ─── Baixar ─── */
+.camps-baixar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .fila-nom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .camps-baixar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

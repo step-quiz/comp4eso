@@ -1,31 +1,27 @@
 #!/usr/bin/env node
-// tools/check-data.mjs — Checks the data of every test edition.
+// node tools/check-data.mjs     Comprova les dades de totes les proves (data/). Sense dependències.
 //
-//   node tools/check-data.mjs          (Node ≥ 22.7, no dependencies)
-//
-// Prints one line per edition and competency, plus the blocks and the number of
-// items per skill, to compare them by eye with the tables of the official PDF.
-// Exit code: 1 if any competency has inconsistent data, 0 otherwise. Pending
-// competencies (empty arrays) are not an error.
+// Diu una línia per prova i, a sota, els blocs, quants ítems hi ha de cada habilitat i la clau, per comparar-los a ull
+// amb les taules del PDF oficial. Acaba amb error si n'hi ha cap que no quadri; una de pendent no és cap error.
 
-import { EDITIONS, countItems } from '../data/competencies.js';
+import { COMPETENCIES, PROVES } from '../data/edicions.js';
 
-let errors = 0;
-for (const edition of EDITIONS) {
-  for (const [id, comp] of Object.entries(edition.competencies)) {
-    const { status, problems } = edition.checks[id];
-    const total = countItems(comp);
-    console.log(`${edition.id}  ${id.padEnd(3)}  ${status.toUpperCase().padEnd(7)}  ${total} items`);
-    if (status === 'error') {
-      errors++;
-      problems.forEach(p => console.log(`         ✗ ${p}`));
-    }
-    if (status !== 'ok') continue;
+const ESTAT = { be: 'BÉ', pendent: 'PENDENT', mal: 'MAL' };
 
-    const blocks = comp.getRanges() ?? comp.defaultAmbits;
-    console.log(`         blocks: ${blocks.map(b => `${b.abbrev} ${b.questions}`).join(' · ')}`);
-    const { map, order } = comp.skills;
-    console.log(`         skills: ${order.map(c => `${c} ${map.filter(x => x === c).length}`).join(' · ')}`);
-  }
+for (const p of PROVES) {
+  console.log(`${p.id.padEnd(12)} ${ESTAT[p.estat].padEnd(8)} ${p.items.length} ítems`);
+  for (const problema of p.problemes) console.log(`             ✗ ${problema}`);
+  if (p.estat !== 'be') continue;
+  const quants = (h) => p.habilitats.filter((x) => x === h).length;
+  const habilitats = Object.keys(COMPETENCIES[p.comp].habilitats.noms);
+  console.log(
+    `             blocs: ${p.blocs.map((b) => `${b.curt} ${b.fins - b.des}`).join(' · ')}`,
+  );
+  console.log(`             habilitats: ${habilitats.map((h) => `${h} ${quants(h)}`).join(' · ')}`);
+  const lletra = (v, q) => p.items[q].opcions['ABCDE'.indexOf(v)];
+  const clau = p.blocs.map((b) => p.clau?.slice(b.des, b.fins).map((v, i) => lletra(v, b.des + i)));
+  console.log(
+    `             clau: ${p.clau ? clau.map((c) => c.join(' ')).join(' | ') : 'encara no'}`,
+  );
 }
-process.exit(errors ? 1 : 0);
+process.exit(PROVES.some((p) => p.estat === 'mal') ? 1 : 0);

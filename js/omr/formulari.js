@@ -13,7 +13,7 @@
 //   resultat()  passa la lectura d'una pàgina a respostes i dubtes.
 // ═══════════════════════════════════════════════════════════════════════
 import { mediana, tancaForma } from './lector.js';
-import { esborrades, motius, repassa, senseCreus } from './marques.js';
+import { esborrades, motius, repassa, senseCreus } from '../../comu/omr/marques.js';
 
 const LLETRES = 'ABCDE';
 
@@ -205,7 +205,7 @@ export function tanca(F, marcs, tria) {
 }
 
 // ─── De la lectura als dubtes ─────────────────────────────────────────
-/** Lectura d'una pàgina en dades. respostes: 'A'…'E' segons la posició, '_' en blanc, '!' més d'una. */
+/** Lectura d'una pàgina en dades. respostes: 'A'…'E' segons la posició, '_' en blanc, '?' més d'una. */
 export function resultat(F, l) {
   const files = l.files.map((f, i) => {
     const fila = { ...f, ini: F.files[i].ini, n: F.files[i].n };
@@ -215,7 +215,7 @@ export function resultat(F, l) {
   const perdudes = l.bit1 ? esborrades(l, files) : [];
   return {
     noCreus,
-    respostes: files.map(({ v }) => (v === -1 ? '_' : v === -2 ? '!' : LLETRES[v])),
+    respostes: files.map(({ v }) => (v === -1 ? '_' : v === -2 ? '?' : LLETRES[v])),
     motius: motius(files, noCreus, perdudes),
   };
 }

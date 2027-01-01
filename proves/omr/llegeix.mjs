@@ -1,6 +1,6 @@
 // node llegeix.mjs carpeta n proves [mostra] → JSON amb la lectura de les pàgines 0.pgm … (n-1).pgm
 // proves: JSON amb les opcions de cada ítem de cada prova, la que hi ha oberta primer: [[4,4,2],[4,5]]
-// Fa el mateix que js/omr-ui.js: una mostra, l'aprenentatge, totes les pàgines i, si cal, la segona ronda.
+// Fa el mateix que comu/omr/lectura.js: una mostra, l'aprenentatge, totes les pàgines i, si cal, la segona ronda.
 // Amb FEATS=1 hi afegeix les 12 mesures de cada casella, per entrenar el classificador (entrena.py).
 import fs from 'node:fs';
 import { Sessio, miraMostra, mostra } from '../../js/omr/sessio.js';
@@ -26,7 +26,7 @@ function llegeix(i) {
 }
 
 await miraMostra(n, (i) => S.mira(i, ...pgm(i)), quantes);
-const { error, prova } = await S.apren();
+const { error, prova } = await S.apren(0);
 if (error) {
   console.log(JSON.stringify({ error, files: S.formes.map((f) => f.files) }));
   process.exit();

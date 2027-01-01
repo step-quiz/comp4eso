@@ -59,7 +59,7 @@ function recolloca(F, lects, tria) {
 }
 
 export class Sessio {
-  /** proves[k][i] = opcions de l'ítem i de la prova k. La primera és la que hi ha oberta. */
+  /** proves[k][i] = opcions de l'ítem i de la prova k. */
   static async crea(wasm, proves) {
     const s = new Sessio();
     s.modul = await WebAssembly.compile(wasm);
@@ -77,14 +77,16 @@ export class Sessio {
     this.vistes.set(id, { p, w, h, d: this.L.grisos() });
     return p.sq.length;
   }
-  /** Dedueix el full, o els fulls, de les pàgines mirades. Torna { prova, formes } o { error }. */
-  async apren() {
+  /**
+   * Dedueix el full, o els fulls, de les pàgines mirades: { prova, formes } o { error }.
+   * Si n'hi ha de més d'una prova, es llegeixen els de `vol` o, si no n'hi ha cap d'aquella, els de la que en té més.
+   */
+  async apren(vol = null) {
     await this._aprenTot();
     const pagines = (k) => this.formes.reduce((s, f) => s + (f.prova === k ? f.pagines : 0), 0);
     const trobades = [...new Set(this.formes.map((f) => f.prova))].filter((k) => k !== null);
     if (!trobades.length) return { error: this._perQue() };
-    // Si n'hi ha de la prova oberta, són els que es volen llegir; si no, els de la que en té més
-    this.prova = trobades.includes(0) ? 0 : trobades.sort((a, b) => pagines(b) - pagines(a))[0];
+    this.prova = trobades.includes(vol) ? vol : trobades.sort((a, b) => pagines(b) - pagines(a))[0];
     return { prova: this.prova, formes: this.descriu() };
   }
   /** Segona ronda, amb pàgines que no eren com les de la mostra. Torna quants fulls nous ha après. */
@@ -154,6 +156,7 @@ export class Sessio {
       prova,
       W: F.W,
       H: F.H,
+      marge: 68, // el que ocupen el número i la lletra impresos a l'esquerra de la primera casella
       caselles: F.caselles.map((c) => [c.x, c.y, 5.42]),
       files: F.files.map((f) => ({ ini: f.ini, n: f.n })),
     }));

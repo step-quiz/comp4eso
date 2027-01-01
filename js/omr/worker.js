@@ -3,7 +3,7 @@
 // no es quedi bloquejada mentre llegeix.
 //
 // Rep { id, t, ...dades } i respon { id, r } o { id, err }:
-//   nova    { wasm, proves }  comença una lectura (wasm només cal el primer cop)
+//   nova    { wasm, proves, vol }  comença una lectura (wasm només cal el primer cop); vol: vegeu Sessio.apren()
 //   mira    { i, d, w, h }    primer cop d'ull a la pàgina i de la mostra (RGBA)
 //   apren                     dedueix el full a partir de la mostra i diu de quina prova és
 //   mes                       segona ronda, amb pàgines d'un full que no era a la mostra
@@ -17,14 +17,16 @@ import { Sessio } from './sessio.js';
 
 let bytes = null;
 let sessio = null;
+let quina = null;
 
 const FEINES = {
-  async nova({ wasm, proves }) {
+  async nova({ wasm, proves, vol = null }) {
     bytes = wasm || bytes;
+    quina = vol;
     sessio = proves ? await Sessio.crea(bytes, proves) : null;
   },
   mira: ({ i, d, w, h }) => sessio.mira(i, d, w, h),
-  apren: () => sessio.apren(),
+  apren: () => sessio.apren(quina),
   async mes() {
     const nous = await sessio.aprenMes();
     if (!nous) sessio.vistes.clear();

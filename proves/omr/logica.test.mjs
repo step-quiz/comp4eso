@@ -3,23 +3,16 @@
 // llista de noms.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EDITIONS, optionCounts } from '../../data/competencies.js';
+import { coberta, forma as formaDe, repassa, taca } from '../../comu/omr/marques.js';
+import { LLEU, textMotiu } from '../../comu/omr/motius.js';
+import { atzar, compara, contesta, reparteix } from '../../comu/omr/paper.js';
+import { dubtes, dubtesLleus, perALaGraella } from '../../comu/omr/registre.js';
+import { llegeixLlista, perOrdre, salta, suggereix } from '../../js/llista.js';
 import { reconeix, resultat } from '../../js/omr/formulari.js';
-import { llegeixLlista, perOrdre, salta, suggereix } from '../../js/omr/llista.js';
-import {
-  creaFull,
-  dubtes,
-  dubtesLleus,
-  perCarregar,
-  registre,
-  repetits,
-  textMotiu,
-  trobaPerduts,
-} from '../../js/omr/revisio.js';
-import { LLEU, coberta, forma as formaDe, repassa, taca } from '../../js/omr/marques.js';
-import { atzar, compara, contesta, reparteix } from '../../js/omr/paper.js';
+import { creaFull, repetits, trobaPerduts } from '../../js/omr/revisio.js';
 import { miraMostra, mostra } from '../../js/omr/sessio.js';
 import { MENES } from '../../js/omr/simulador.js';
+import { examen } from '../../js/prova.js';
 
 const full = (pag, text, motius = {}, mes = {}) =>
   creaFull(
@@ -37,11 +30,11 @@ const full = (pag, text, motius = {}, mes = {}) =>
 const pagina = (pag, estat, mes = {}) => creaFull(pag, `pàg. ${pag}`, { estat, ...mes }, 5);
 
 test('cada prova diu quantes caselles té cada fila del full', () => {
-  const e = EDITIONS.find((x) => x.id === '2025-26').competencies;
-  assert.deepEqual(optionCounts(e.mat), Array(32).fill(4));
-  assert.equal(optionCounts(e.cat).length, 44);
-  assert.deepEqual(optionCounts(e.cat).slice(12, 18), [4, 2, 2, 2, 2, 4]);
-  assert.deepEqual(optionCounts(e.ct).slice(22, 28), [4, 5, 5, 5, 5, 4]);
+  const files = (id) => examen(`${id} 2025-26`).items.map((it) => it.opcions.length);
+  assert.deepEqual(files('mat'), Array(32).fill(4));
+  assert.equal(files('cat').length, 44);
+  assert.deepEqual(files('cat').slice(12, 18), [4, 2, 2, 2, 2, 4]);
+  assert.deepEqual(files('ct').slice(22, 28), [4, 5, 5, 5, 5, 4]);
 });
 
 /** Un full inventat, d'una sola columna. files: [y, 'xxxx']: x casella que s'ha vist buida · o casella amb una marca a sobre,
@@ -97,7 +90,7 @@ test('la mostra no agafa sempre la mateixa cara d’un escaneig a doble cara', (
 
 test('per cada dors que surt a la mostra es mira una altra pàgina', async () => {
   const mirades = [];
-  await miraMostra(80, async (i) => {
+  await miraMostra(80, (i) => {
     mirades.push(i);
     return i % 2 ? 0 : 128;
   });
@@ -142,7 +135,7 @@ test('a doble cara, un full sense caselles entre dos dorsos no es perd en silenc
 });
 
 test('els dubtes d’un full, i el que passa quan algú els mira', () => {
-  const f = full(1, 'AB!_C', { 2: 4, 4: 9 });
+  const f = full(1, 'AB?_C', { 2: 4, 4: 9 });
   assert.deepEqual(
     dubtes([f]).map((d) => d.q),
     [2, 4],
@@ -163,41 +156,34 @@ test('un escaneig que ha perdut traços es compara sencer amb el paper', () => {
     dubtes([f]).map((d) => d.tipus),
     ['paper'],
   );
-  assert.deepEqual(perCarregar([f]).flags[1], [2, 2, 2, 2, 2]);
+  assert.deepEqual(perALaGraella(f).motius, [128, 128, 128, 129, 128]);
   f.vist.add('paper');
   f.respostes.forEach((_, q) => f.vist.add(q));
   assert.equal(dubtes([f]).length, 0);
-  assert.deepEqual(perCarregar([f]).flags[1], [null, null, null, null, null]);
+  assert.deepEqual(perALaGraella(f).motius, [0, 0, 0, 0, 0]);
 });
 
-test('la càrrega: el que és dubtós hi va marcat, i el que es fa a mà, pendent', () => {
-  const a = full(1, 'AB!_C', { 2: 4 });
-  const b = pagina(3, 'altre');
-  b.estat = 'manual';
-  b.alumne = 'Roca, Ona';
-  const d = perCarregar([a, pagina(2, 'blanc'), b], 12, 30);
-  assert.deepEqual(d.order, ['13', '14']);
-  assert.deepEqual(d.map[13], ['A', 'B', '_', '_', 'C']);
-  assert.deepEqual(d.flags[13], [null, null, 2, null, null]);
-  assert.deepEqual(d.map[14], [null, null, null, null, null]);
-  assert.deepEqual(d.names, { 13: 'alum_13', 14: 'Roca, Ona' });
-  assert.deepEqual(d.pages, { 13: 31, 14: 33 });
-  assert.equal(d.marcades, 1);
+test('a la graella, el que és dubtós hi va marcat, i el que s’entra a mà, buit', () => {
+  const a = full(3, 'AB?_C', { 2: 4 });
+  assert.deepEqual(perALaGraella(a), {
+    respostes: ['A', 'B', '?', '_', 'C'],
+    motius: [0, 0, 4, 0, 0],
+    full: 3,
+  });
+  const b = pagina(4, 'altre');
+  assert.deepEqual(perALaGraella(b).respostes, [null, null, null, null, null]);
 });
 
-test('el registre diu què ha confirmat una persona', () => {
-  const f = full(1, 'AB!_C', { 2: 4, 4: 1 });
-  f.vist.add(2);
-  const [fila] = registre([f], perCarregar([f]), (q) => `14.${q}`);
-  assert.equal(fila.comment, 'Confirmades per una persona: 14.2.');
-  assert.deepEqual([fila.valid, fila.total, fila.doubt, fila.failed], [5, 5, 1, false]);
-});
-
-test('dos fulls iguals fan sospitar; dos de buits, no', () => {
+test('dos fulls iguals fan sospitar, i un que ja és a la graella també; dos de buits, no', () => {
   const F = [full(1, 'ABCDA'), full(2, 'ABCDA'), full(3, '_____'), full(4, '_____')];
+  const R = repetits(F, [{ respostes: [...'ABCDA'] }, { respostes: Array(5).fill(null) }]);
   assert.deepEqual(
-    repetits(F).map((p) => p.map((f) => f.pag)),
+    R.entreElls.map((p) => p.map((f) => f.pag)),
     [[1, 2]],
+  );
+  assert.deepEqual(
+    R.jaHiSon.map((f) => f.pag),
+    [1, 2],
   );
 });
 
@@ -380,7 +366,7 @@ test('els dubtes lleus no es demanen ni queden marcats, i es poden mirar a part'
     dubtesLleus([f]).map((d) => d.q),
     [2, 3],
   );
-  assert.deepEqual(perCarregar([f]).flags[1], [null, 2, null, null, null]);
+  assert.deepEqual(perALaGraella(f).motius, [0, 4, 0, 0, 0]);
   f.vist.add(2);
   assert.deepEqual(
     dubtesLleus([f]).map((d) => d.q),

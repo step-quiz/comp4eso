@@ -1,0 +1,273 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   comu/estil/base.css — Colors, mides i peces petites: botons, camps, tecles.
+
+   Cap lletra no baixa de 13 píxels. Els colors s'escullen perquè el text es
+   llegeixi bé sobre el seu fons (contrast de 4,5 a 1 o més), i cap estat no
+   es diu només amb el color: sempre hi ha també un signe o un text.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  color-scheme: light;
+
+  --fons: #f0f0f0;
+  --paper: #fff;
+  --linia: #d0d0d0;
+  --linia-fluixa: #ececec;
+  --tinta: #111;
+  --tinta-2: #5a5a5a;
+
+  --blau: #1a4f8a;
+  --blau-viu: #3a7abf;
+  --blau-clar: #e8f0f8;
+  --blau-vora: #90b4d8;
+
+  --ambre: #7d5200;
+  --ambre-clar: #fff3cf;
+  --ambre-vora: #e0a100;
+
+  --verd: #1f6b35;
+  --verd-clar: #e6f4e8;
+  --verd-vora: #80c080;
+
+  --vermell: #a4262c;
+  --vermell-clar: #fdecea;
+  --vermell-vora: #dc9a96;
+
+  --radi: 8px;
+  --petita: 13px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  height: 100%;
+  background: var(--fons);
+  color: var(--tinta);
+  font:
+    400 14px/1.4 'IBM Plex Mono',
+    'Courier New',
+    monospace;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--blau-viu);
+  outline-offset: 1px;
+}
+
+/* ─── Botons ─── */
+.boto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 13px;
+  border: 1px solid var(--linia);
+  border-radius: 6px;
+  background: var(--paper);
+  font-weight: 600;
+  font-size: var(--petita);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.boto:hover:not(:disabled) {
+  border-color: var(--blau-vora);
+  background: var(--blau-clar);
+}
+.boto:disabled {
+  color: #767676;
+  background: #f6f6f6;
+  cursor: default;
+}
+.boto.principal {
+  border-color: var(--blau);
+  background: var(--blau);
+  color: #fff;
+}
+.boto.principal:hover:not(:disabled) {
+  background: #153f6f;
+}
+.boto.principal:disabled {
+  opacity: 0.5;
+}
+.boto.perill {
+  color: var(--vermell);
+}
+.boto.perill:hover:not(:disabled) {
+  border-color: var(--vermell-vora);
+  background: var(--vermell-clar);
+}
+.boto.petit {
+  min-height: 28px;
+  padding: 3px 9px;
+}
+.boto[aria-pressed='true'],
+.boto[aria-checked='true'] {
+  border-color: var(--blau);
+  background: var(--blau);
+  color: #fff;
+}
+/* Uns quants botons enganxats, com el del zoom */
+.junts {
+  display: inline-flex;
+}
+.junts > .boto {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.junts > .boto:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+.junts > .boto:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.junts > .boto[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--blau-vora);
+  background: var(--blau-clar);
+  color: var(--blau);
+}
+/* Un botó que sembla un enllaç */
+.enllac {
+  border: 0;
+  background: none;
+  color: var(--blau);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ─── Camps ─── */
+.camp {
+  display: grid;
+  gap: 5px;
+}
+.camp > .etiqueta {
+  font-weight: 600;
+  font-size: var(--petita);
+}
+.camp > .nota {
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+input[type='text'],
+input[type='search'],
+textarea,
+select {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #8c8c8c;
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 16px; /* amb menys, l'iPad amplia la pàgina en tocar el camp */
+}
+textarea {
+  font-size: 14px;
+  resize: vertical;
+}
+input[aria-invalid='true'] {
+  border-color: var(--vermell);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blau);
+  vertical-align: -3px;
+}
+
+/* ─── Peces petites ─── */
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--linia);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--tinta);
+  font:
+    600 var(--petita) / 1.5 'IBM Plex Mono',
+    monospace;
+  text-align: center;
+  white-space: nowrap;
+}
+.xip {
+  padding: 3px 11px;
+  border: 1px solid var(--linia);
+  border-radius: 20px;
+  background: var(--paper);
+  font-weight: 600;
+  font-size: var(--petita);
+  cursor: pointer;
+}
+.xip[aria-pressed='true'] {
+  border-color: var(--blau);
+  background: var(--blau);
+  color: #fff;
+}
+.mut {
+  color: var(--tinta-2);
+}
+.be {
+  color: var(--verd);
+}
+.compte {
+  color: var(--ambre);
+}
+.mal {
+  color: var(--vermell);
+}
+.nomes-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.12em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

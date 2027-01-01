@@ -1,0 +1,5 @@
+comu/llibreries/
+comu/lletra/*.txt
+*.md
+js/omr/lector.js
+js/omr/formulari.js

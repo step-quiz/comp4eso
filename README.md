@@ -1,125 +1,108 @@
-# CompBàsiques 4t ESO — refactored
+# Corrector de 4t d'ESO (comp4eso)
 
-End state of Phase 2 of the refactoring described in `REFACTOR_GUIDE.md`.
+Static web app (vanilla ES modules, no build, no server) that corrects the closed questions of the **avaluació de final d'etapa de 4t d'ESO**
+(Catalan language, mathematics, science and technology) for a school. Deployed at <https://comp4eso.step-quiz.net/> by Cloudflare Pages on
+every commit to `main`.
 
-## What this is
+Audience of this file: a Claude instance with no prior context. UI strings, identifiers and comments are in Catalan; docs in English.
 
-The original single-file app (`informe-cb.html`, 3 675 lines, 165 KB; no longer in the repo) split into a clean module tree. No build step needed — the browser loads ES modules directly.
+Read next: `comu/README.md` (shared core, more than half of the code), `NEW_EDITION.md` (add a test) and, for the optical reader, `js/omr/README.md`.
 
-```
-project-root/
-├── index.html              ← shell (≈500 lines)
-├── resum.html              ← standalone page: upload the exported .xlsx of each competency and get a course summary of levels
-├── REFACTOR_GUIDE.md       ← historical: how the original single file was split (May 2026)
-├── NEW_EDITION.md          ← how to add a test edition (procedure, sources, checks)
-├── README.md               ← this file
-├── tools/
-│   └── check-data.mjs      ← checks the data of every edition (node tools/check-data.mjs)
-├── proves/omr/             ← tests of the optical reader: logic (node --test) and accuracy on simulated sheets (Python). Not used by the site
-├── styles/                 ← 5 stylesheets
-│   ├── tokens.css          (variables + reset)
-│   ├── animations.css      (@keyframes)
-│   ├── layout.css          (header, grid, panes)
-│   ├── components.css      (buttons, modals, tables, ...)
-│   └── omr.css             (optical reader dialog)
-├── data/                   ← one file per competency and test edition
-│   ├── {cat,mat,ct}-2025-26.js  (items, blocks and skill map of the 2025-26 test)
-│   ├── {cat,mat,ct}-2026-27.js  (pending: empty until the Agency publishes the test)
-│   └── competencies.js     (registry of editions — the only data/ file imported outside data/)
-└── js/                     ← 19 modules (entry point: init.js) + the optical reader in js/omr/
-    ├── state.js            ← single source of truth for mutable state
-    ├── render.js           ← DOM sync from state via competencies registry
-    ├── grid.js             ← cell + column construction
-    ├── keyboard.js         ← key config + settings modal
-    ├── main-keyboard.js    ← top-level answer-entry handler
-    ├── navigation.js       ← prev/next student, arrow-key cell movement
-    ├── student-modal.js    ← new-student / rename / completion prompt
-    ├── pdf-viewer.js       ← viewer of the scanned sheets (PDF or images) next to the grid
-    ├── key-editor.js       ← answer-key editor + load/save .txt
-    ├── scoring.js          ← scoring + results table + getGrade
-    ├── export.js           ← XLSX export/import + results download
-    ├── omr-ui.js           ← dialog of the optical reader: files → reading → summary → doubts / names → grid
-    ├── omr/                ← the optical reader itself (ES modules + WebAssembly) and its simulator. Documentation: js/omr/README.md
-    ├── reports.js          ← DOCX report generator (one per student)
-    ├── ui.js               ← toast, FAQ, dropdowns, ESC, beforeunload
-    ├── centre.js           ← centre/curs modal + autocomplete
-    ├── ai-recognizer.js    ← alternative to the optical reader: recognition of the scanned PDF via Gemini or Claude, called from the browser with the user's API key
-    ├── utils.js            ← small shared helpers (esc, …)
-    ├── startup.js          ← startup wizard + applyCompetency
-    └── init.js             ← entry point — bootstraps and wires DOM events
-```
+## What it does
 
-## Deploy
+1. **Sheets.** Drop PDF/JPG/PNG scans anywhere. The reader (C → WebAssembly, in a worker) deduces the layout from the scans, **tells which test they
+   belong to** and reads the answers. It asks about ~1 % of them. Nobody chooses a test first; sheets of another test than the open one go to a new
+   work, and the open one is not touched. The sheets carry no machine-readable identity: names are typed next to a crop of each header, helped by a
+   pasted class list. Or everything is typed by hand.
+2. **Answers.** Student list, sheet with the current row highlighted, answer grid. Fixed keys, the same as in `step-quiz/cangur`: `A S D F H` or
+   `1`–`5` are the boxes from left to right whatever is printed on them (`V`/`F` also work in true/false items), `U`/`0` blank, `L` not valid,
+   `X` erase, `Tab` next doubt, `Enter` accept / next student.
+3. **Key.** The official one ships with the app and is set with one button; or paste, open an `.xlsx`/`.txt`, type. Remembered in the browser, one per exam.
+4. **Results.** Live score while correcting; tables per student and per question; documents: results, statistics, family reports (Word, PDF), answers,
+   key and the whole work (Excel). No CSV, by decision of the owner.
+5. **`resum.html`.** Joins the results files of every group of the school and says what share of the students reached each level in each competence.
+   Repeated files are not counted twice; students present in two files are listed.
 
-Drop the directory at the root of your repo. **Important**: ES modules require a real HTTP server — `file://` will not work.
+Nothing leaves the browser: no CDN, no analytics, no AI. `_headers` enforces it with a CSP.
 
-Simplest local dev:
+## Scoring (`js/puntuacio.js`)
 
-```bash
-python3 -m http.server 8000
-```
+One point per right answer; wrong, blank and not valid (more than one cross) score 0. Levels, from the percentage **rounded to an integer**: < 50 Baix,
+< 66.67 Mitjà-baix, < 83.34 Mitjà-alt, else Alt. The same function serves the grid, the reports, the skill tables and `resum.html`.
+Missing answers count as blank, with a warning. No scores are given until the key is complete.
 
-Then open <http://localhost:8000/>.
+## Vocabulary
 
-For GitHub Pages, Netlify, Vercel, or any static host: just push the directory.
+- **Competència** (`cat`, `mat`, `ct`), **edició** (`2025-26`: which paper) and **examen** (`'mat 2025-26'`: one competence of one edition). `js/prova.js`
+  exports `EXAMENS`, the ones with data. The *curs* of the reports is the academic year of the students and may differ from the edition;
+  only then do the reports name the edition.
+- **Feina**: one group and one exam. It has a single section whose id is the exam (`f.activa`); `f.nom` is the group.
+- **Ítem**: a row of boxes of the sheet, `{ etiqueta: '14.1', tipus, opcions: ['V','F'], llargues }`. Answers are always stored as the letter of the box:
+  `'A'` first, `'B'` second… `'_'` blank, `'?'` not valid, `null` not entered.
 
-## How answers get into the grid
+## Map
 
-1. **Optical reader** (Accions → «Lectura òptica dels fulls escanejats»; also in the first «Nou alumne» dialog). Reads the official answer
-   sheets inside the browser: no AI, no key, nothing is sent anywhere. It deduces the layout from the scan and tells which of the known
-   tests it is, so it needs no configuration for a new edition. The important doubts, about 1 % of the answers, are shown one by one, and
-   about 1 % more only if the teacher asks for them; names are typed next to the header of each sheet. Accuracy, design and limits:
-   [`js/omr/README.md`](js/omr/README.md). Its **simulator** (Accions → «🧪 Simulador (fulls inventats)») reads invented sheets of the
-   open test, with the doubtful places the teacher chooses, to see how the reader asks about them.
-2. **AI recognition**: sends every page to Google or Anthropic with the teacher's own API key.
-3. **By hand**, with the scan next to the grid if it is opened.
+| File | Role | DOM |
+| --- | --- | --- |
+| `data/{cat,mat,ct}-YYYY-YY.js` | blocks, items, skills and key of a test, transcribed from the official PDF; empty = not published yet | no |
+| `data/peces.js` | item types (`abcd`, `abcde`, `vf`, `bin`) and `respostesDe()`, which parses a written key | no |
+| `data/edicions.js` | registry of competences and editions, consistency check. The only file that names a year | no |
+| `js/main.js` | entry point: hands to `munta()` of the shared core what only these exams know | yes |
+| `js/corrector.js` | the `prova` object of the shared core | no |
+| `js/prova.js`, `js/columnes.js` | exams; how a printed answer is shown; layout of the grid in columns without cutting blocks | no |
+| `js/puntuacio.js` | score, levels, skills, statistics per question | no |
+| `js/clau.js`, `js/finestra-clau.js` | understanding a key; its window, where it is kept, what to do when a file brings a different one | no / yes |
+| `js/lectura.js`, `js/noms.js`, `js/noms-feina.js` | what the reading window has to know: which test, which work, names | yes |
+| `js/llista.js` | pasted class list, completion of names, filling in order | no |
+| `js/fitxer.js` | work ↔ workbook, including files of the previous version | no |
+| `js/documents.js` | downloadable documents, columns of the results | little |
+| `js/informe.js` | what a family report says, as data. `informe-word.js` (with `zip.js`) and `informe-pdf.js` draw it | no |
+| `js/centre.js` | school name and academic year, kept in the browser | no |
+| `js/finestra-resultats.js`, `js/ajuda.js` | results window; help texts | yes |
+| `js/resum.js`, `js/resum-notes.js` | the school summary: page and logic | yes / no |
+| `js/omr/` | optical reader of these sheets | no |
+| `estil/` | the few styles that are not in `comu/estil/` | |
 
-State shared by the three (`js/state.js`): `stuMap` (answers), `stuFlags` (1 tricky, 2 doubtful: ⚑ in the grid, `Tab` jumps to the next),
-`stuPages` (page of the scan of each student; empty = position in the list; 0 = no page) and `aiLog` (sheet «Log OMR» of the export).
+## Data kept or exchanged
 
-The export (`_meta`, `Respostes`, `Log OMR`, `_flags`) identifies every student by the last column, «Codi»: flags and pages follow the code,
-so the rows can be sorted by hand. Files saved before that column existed are matched by position.
+- `feina.clau`: `{ examen, respostes: [letter or null] }`.
+- localStorage: `comp4eso-claus` (`{ [examen]: respostes }`), `comp4eso-centre` (`{ centre, curs, any }`; a typed `curs` expires with the academic year;
+  `cb4-centre` of the previous version is read once), `comp4eso-desar`, `comp4eso-pantalla`, `comp4eso-tecles-vistes`. IndexedDB `step-quiz`: saved works.
+- Work file (`feina_mat-2025-26_4t-A_*.xlsx`): sheet `Respostes` (`Núm., Nom`, one column per item, written as printed: `C`, `V`, `Av`; `—` blank, `?` not valid;
+  amber = to look at), `Clau`, and a very hidden `_meta` (exam, group, school, doubts and sheet number by student number). **What is visible wins**, so
+  it can be edited in Excel and its rows sorted.
+- Results file (`resultats_*.xlsx`): what `resum.html` reads. `_meta` says exam, group and academic year.
+- Files of the previous version (until December 2026) can still be opened: `*_respostes_cb4eso.xlsx`, `*_clau_cb4eso.txt` and, in the summary,
+  `*_resultats_cb4eso.xlsx`. Real samples with invented names are in `proves/antics/`.
+- `resum.html` also accepts any table with the columns `Nom` and `%`: that is how Spanish and English, not corrected here, get into the summary.
 
-## Test editions
+## Reports
 
-The app keeps every test edition and the teacher picks one in the wizard. The *edition* (which paper is
-being corrected) is independent of the *academic year* (when the students sat it).
+Wording agreed with the owner in December 2026; do not change it without asking. The Agency states that these results have no direct effect on the final marks, so
+the report must not suggest it, and it must say that the school computed the levels. One page per student, one competence per report: joining the
+three competences or choosing students was proposed and refused.
 
-- 2025-26: complete for the three competencies.
-- 2026-27: prepared, pending the official test (15 and 16 April 2027). Its data files are empty and the wizard
-  shows it as disabled. Filling one in is enough to make that competency available and preselected.
+## Browser support
 
-Any number of activities and items is supported without touching render, scoring or export logic. Saved
-`.xlsx` and key `.txt` files carry their edition; files without it are treated as 2025-26.
+Chrome/Edge 110, Firefox 115, Safari 16.4 or later. ≥ 768 px wide: computers and tablets, not phones.
 
-Full procedure: [`NEW_EDITION.md`](NEW_EDITION.md). Consistency check: `node tools/check-data.mjs`.
+## Run and test
 
-## Tests
+ES modules need HTTP: `python3 -m http.server 8000`, then <http://localhost:8000/>.
 
 ```bash
-node tools/check-data.mjs                 # after touching data/
-node --test proves/omr/logica.test.mjs    # logic of the reader: which test it is, sampling, marks, doubts, loading, names, simulator
-cd proves/omr && python3 avalua.py        # accuracy on simulated sheets, 2 min (--tot: 25 min; with FULLS=folder, on the official sheets). Needs numpy, opencv-python, pillow
+node tools/check-data.mjs                                                                    # after touching data/
+node --test "comu/proves/*.test.mjs" "proves/unitat/*.test.mjs" proves/omr/logica.test.mjs   # logic, 1 s, no dependencies
+node --test "proves/pantalla/*.test.mjs"                                                    # real browser, 3 min
+cd proves/omr && python3 avalua.py                                                          # reader accuracy with simulated sheets, 2 min
 ```
 
-The accuracy test must report about 1 % of `importants` in greyscale and fewer than 5 `errors` in 10,000 (wrong answers that nobody is asked to check). There are no automatic tests for the rest of the
-interface: check changes in a browser, with the library versions that `index.html` loads. Stand-ins hide errors: the item labels of the
-exported `.xlsx` went to the wrong row until the real ExcelJS was used. If the CDN is blocked, the same files are in the repository
-`github.com/cdnjs/cdnjs`, at `ajax/libs/<library>/<version>/` (clone it with `--depth 1 --filter=tree:0 --no-checkout`, then `git show HEAD:<path>`).
-
-## Verification performed
-
-Phase 2 was validated by:
-
-- Counting top-level CSS rules: 216 in original = 216 across the four stylesheets (no rule lost).
-- All `import { X } from './foo.js'` statements resolved against actual `export` declarations (zero errors).
-- Zero ES-module import cycles (cycles broken via setter-injection in `init.js`).
-- Every JS file passes `node --check`.
-- Every `getElementById('...')` and every `init.js` `on('...', ...)` resolves to an `id="..."` actually present in `index.html`.
-- All 28 inline `on*=` HTML attributes from the original have been removed and re-wired via `addEventListener`.
-- All 4 self-validation `console.assert` checks in the data modules pass at load time.
-
-(These checks were done once, at the end of Phase 2. `ai-recognizer.js`, `resum.html` and the optical reader were added later.)
+- Browser tests need Playwright (`npm i --no-save playwright && npx playwright install chromium`, or `PLAYWRIGHT=/path/to/playwright` and `NAVEGADOR=/path/to/chrome`).
+  They serve the site with the headers of `_headers` and fail on any external request or console error.
+- `avalua.py` needs `numpy`, `opencv-python`, `pillow` and the Liberation Sans font. *Errors* (wrong answers nobody is asked about) must stay under 5 in 10,000.
+- Format: `npx prettier --write .` (`.prettierrc`). `js/omr/lector.js` and `formulari.js` are excluded on purpose.
+- After touching anything in `comu/`: `node comu/eines/empremta.mjs --fes`, and see *Changing something here* in `comu/README.md`.
+- After touching `js/omr/lector.c` or `pesos.h`: `sh js/omr/build.sh`, and commit `lector.wasm`.
 
 <!-- atribucio-centre:inici -->
 

@@ -6,9 +6,9 @@ UI strings, identifiers and code comments are in Catalan; this file maps them.
 Everything runs in the browser: static ES modules + one WebAssembly binary (50 KB). No server, no AI, no API key,
 no network request with sheet data. No coordinates of the sheet are stored anywhere: the layout is **deduced from the
 scanned pages themselves**. The only thing known beforehand is how many boxes the row of each item has (4, 5 or 2),
-which comes from `data/` (`optionCounts()` in `data/competencies.js`). A new edition therefore needs no change here.
+which comes from `data/` (`FILES` in `js/lectura.js`). A new edition therefore needs no change here.
 
-`lector.c`, `lector.js`, `client.js` and `pagines.js` come from `step-quiz/cangur` (`js/omr/`). This copy has diverged: absolute orientation
+`lector.c` and `lector.js` come from `step-quiz/cangur` (`js/omr/`). This copy has diverged: absolute orientation
 from the option letters (`voltesDe`), rows clustered per column block, rows and columns never seen empty (`filesQueFalten`, `provades`),
 blackened boxes do not count against the fit (`Lector.plena`), recognition of pure black-and-white scans (`bit1`) by the absence of 5×5
 grey areas, and a stricter rule for "filled" boxes with empty corners. The Cangur does not need the first three (its identification block
@@ -23,24 +23,34 @@ fixes orientation and rows). `pesos.h` is trained apart: here a circled box mean
 | `lector.js` | geometry: grid orientation, Hough + homography page fitting, form deduction; `class Lector` = JS bridge to one wasm instance | no |
 | `formulari.js` | the 4t d'ESO sheets: which test a form belongs to and which row is each item (`reconeix`, `tanca`), `resultat()` | no |
 | `sessio.js` | whole reading process (`class Sessio`); shared by the web worker and by `proves/omr` | no |
-| `worker.js` / `client.js` | message protocol around `Sessio`; `client.js` falls back to the main thread if module workers are unavailable | no |
-| `pagines.js` | several PDF/JPG/PNG files as one pdf.js-like document `{numPages, nom, nomPagina(n), getPage(n)}`; also used by `js/pdf-viewer.js` | canvas |
-| `revisio.js` | sheet records, review queue, lost pages of duplex scans, data for `js/state.js`, rows of the «Log OMR» sheet | no |
-| `llista.js` | pasted class list, completion of names, filling in order | no |
-| `marques.js` | what the marks of a row mean and which rows are doubtful: see *What is asked*. Identical in `step-quiz/comp4eso` and `step-quiz/cangur` | no |
-| `simulador.js`, `paper.js` | invented sheets of the open test with the doubtful places the teacher chooses: see *Simulator* | canvas |
-| `../omr-ui.js`, `../../styles/omr.css` | overlay `#omr-overlay`: tria (or simula) → llegint → resum → revisa / noms → grid | yes |
+| `worker.js` | message protocol around `Sessio` | no |
+| `revisio.js` | sheet records, lost pages of duplex scans, repeated sheets | no |
+| `simulador.js` | invented sheets of a test with the doubtful places the teacher chooses: see *Simulator* | canvas |
+
+Shared with `step-quiz/cangur`, in `comu/omr/` (see `comu/README.md` before touching them):
+
+| File | Role | DOM |
+| --- | --- | --- |
+| `motius.js` | the doubt bits and their texts | no |
+| `marques.js` | what the marks of a row mean and which rows are doubtful: see *What is asked* | no |
+| `registre.js` | the record of a page, and which doubts are left | no |
+| `client.js` | page side of `worker.js`; falls back to the main thread if module workers are unavailable | no |
+| `pagines.js` | several PDF/JPG/PNG files as one pdf.js-like document `{numPages, nom, fitxers, nomPagina(n), getPage(n)}`; also used by the viewer | canvas |
+| `lectura.js` | the whole reading of a document: sample, learning, every page, second round | canvas |
+| `zones.js`, `retalls.js` | where a row is on a rectified sheet; crops and full page for the review | canvas |
+| `paper.js` | pens, marks and scanner of the simulator | canvas |
+
+The window is `comu/pantalla/lectura.js`; `js/lectura.js` gives it what is specific of these sheets: which test they are, where they go and the names (`js/noms.js`).
 
 ## Process (`Sessio`)
 
-1. `Sessio.crea(wasm, proves)`: `proves[k][i]` = boxes of item `i` of test `k`. The open test goes first; the others are every edition
-   and competency with data.
+1. `Sessio.crea(wasm, proves)`: `proves[k][i]` = boxes of item `i` of test `k`. All the exams with data (`EXAMENS`).
 2. `mira(id, rgba, w, h)` on a sample of pages spread over the document: keeps grey image + square list + thumbnail. `miraMostra()`
    chooses them until 30 have boxes. The spacing is irregular on purpose: with a regular even step, a duplex scan gives only backs.
 3. `apren()` deduces the form(s). Pages that do not fit the first form go to a second one, and so on, so a pile with several tests is
    split. `reconeix()` matches the rows of each form with the items of every known test: dynamic programming over tables (`trossos`), each one
    used whole or left out whole (the difficulty rating, the optional subjects). Then `tria()` says which lattice positions are the boxes of each
-   item. It returns `{ prova }`, the index in `proves`; if it is not 0 the UI offers to switch test. A form that matches no test is refused
+   item. `apren(vol)` returns `{ prova }`, the index in `proves`: `vol` (the open work's exam, or the one asked for) if there are sheets of it, otherwise the one with more pages. A form that matches no test is refused
    with a message: see *Traps*, row assignment. Last, `recolloca()` moves the boxes never seen empty to where their frame was found, and if any
    has moved the sample is measured again before learning the printed ink.
 4. `llegeix(id, rgba?, w, h)` for every page, in order; sample pages are read from the kept copy. Image memory is released page by
@@ -48,7 +58,7 @@ fixes orientation and rows). `pesos.h` is trained apart: here a circled box mean
 5. If more than two pages match no form, the caller looks at them again with `mira()` and calls `aprenMes()`; if a new form appears,
    those pages are re-read.
 
-`proves/omr/llegeix.mjs` and `llegeixPagines()` in `js/omr-ui.js` implement the same loop. Keep them in step.
+`proves/omr/llegeix.mjs` and `llegeixDocument()` in `comu/omr/lectura.js` implement the same loop. Keep them in step.
 
 ## What happens to one page
 
@@ -81,28 +91,27 @@ a student who uses ticks or strokes in more than 40 % of the marks is reported o
   estat: 'ok' | 'dubtos' | 'altra' | 'altre' | 'blanc', // only 'ok' has data. 'altra' = other test (+ prova: its index, or null);
                                                         // 'altre' = matches no form, or an unknown one with < 5 pages; 'blanc' = not a sheet (essay page, back)
   forma,            // index into descriu(): { prova, W, H, caselles: [[x, y, halfSide]], files: [{ ini, n }] }; files[i] = item i
-  respostes: ['A'…'E' | '_' | '!'],  // by position in the row; '_' blank, '!' more than one
+  respostes: ['A'…'E' | '_' | '?'],  // by position in the row; '_' blank, '?' more than one: BLANC and NO_VALIDA in comu/feina.js
   motius: [bitmask],                 // 0 = certain
   noCreus, bit1,                     // sheet-level warnings
   im: { w, h, d },                   // rectified greyscale page, 1190 px wide = 2 px per unit
 }
 ```
 
-The grid (`js/state.js`) has no value for invalid: `perCarregar()` turns `'!'` into `'_'`, and leaves flag 2 (⚑) on every answer that
-nobody has confirmed.
+Every answer that nobody has confirmed goes to the grid with its `motius` (`perALaGraella()` in `comu/omr/registre.js`) and is shown as *to look at*.
 
-`motius` bits: 1 P < 0.99 · 2 cancelled box and no new mark · 4 more than one mark · 8 much fainter than the student's other marks ·
+`motius` bits (`comu/omr/motius.js`): 1 P < 0.99 · 2 cancelled box and no new mark · 4 more than one mark · 8 much fainter than the student's other marks ·
 16 ink in a box counted as empty · 32 ambiguous box, over-thick X, badly filled or half filled box · 64 the chosen mark is a single stroke or comes from outside ·
 128 pure black-and-white scan that lost strokes (or a mark much fuller than the others in such a scan): compare with the paper ·
 512 minor doubt. Bits 1–32 come from `lector.c`; `marques.js` clears some of them and adds the others.
 
 ## Names
 
-The official sheet has a space for a label and no machine-readable identity. The «noms» step shows the header of each rectified sheet
-(`zonaCapcalera()`, placed relative to the first box) next to a text field. With a pasted class list, the first letters + Enter complete
-the name, or all are filled in list order and «No ha entregat el full» shifts them past an absent student. Nothing is stored.
+The official sheet has a space for a label and no machine-readable identity. The window «Posar els noms» (`js/noms.js`) shows the header of each rectified sheet
+(`zonaCapcalera()` in `js/lectura.js`, placed relative to the first box) next to a text field. With a pasted class list, the first letters + Enter complete
+the name, or all are filled in list order and «No ha entregat el full» shifts them past an absent student. It can be done before or after the students go to the grid.
 
-## What is asked (`marques.js`)
+## What is asked (`comu/omr/marques.js`)
 
 **The target**, set by the teacher who owns the site (December 2026): ask about **1 % of the answers, the important doubts**, always; offer **1 % more, the
 minor ones**, only if the teacher wants to see them; ask nothing else. False alarms and misses are two ends of the same rope: do not chase zero errors
@@ -135,15 +144,17 @@ each doubt from 1 (none for a person) to 5: 62 ones, 15 twos, 2 threes, 1 four. 
 
 ## Simulator (`paper.js`, `simulador.js`)
 
-Accions → «🧪 Simulador (fulls inventats)», or the button in the first step of the reading dialog. It lets the teacher see how the reader asks: it
-draws sheets of the open test from its data (`optionCounts()`, blocks and labels), with the kinds of doubtful place that are ticked, turns them into
+«Provar-ho amb fulls inventats», on the start screen and in the help. It lets the teacher see how the reader asks: it
+draws sheets of a test from its data (blocks, labels and boxes), with the kinds of doubtful place that are ticked, turns them into
 JPG files (tilt, noise, grey paper) and hands them to the same `llegeix()` as real files. The reader does not know that they are simulated. The
 summary then lists every planted place and what became of it (`compara()`): asked, left as a minor doubt, read well without asking, or missed.
 
-- `paper.js` (identical in `step-quiz/comp4eso` and `step-quiz/cangur`: change both): seeded random numbers, a canvas in millimetres, the marks
+- `paper.js` (`comu/omr/`, shared with `step-quiz/cangur`): seeded random numbers, a canvas in millimetres, the marks
   (`Paper.marca`), the scanner, `reparteix()` (which sheet gets what), `contesta()` (what the pupil does in one row, and the true answer).
 - `simulador.js`: the drawing of the sheet and `MENES`, the list shown in the dialog. A new kind = one entry in `MENES` + its branch in `contesta()`.
   `CLARES` are the things that must *not* raise a doubt: corrections done as the instructions say, and ticks.
+- It draws every test on the same two columns, so sheets of two tests can look more alike than the real ones: a pile with simulated `cat` and `mat` sheets
+  is taken for a single unknown form. With the real measures (`proves/omr/fulls.py`) any mixture is told apart.
 - It is not an accuracy test: 25 sheets are nothing. That is `proves/omr/avalua.py`, whose pupils and scanners are much more varied.
 
 ## Changing things
@@ -154,7 +165,7 @@ summary then lists every planted place and what became of it (`compara()`): aske
   under 5 in 10,000; the script fails above that.
 - **A new edition**: fill in `data/` and nothing else. Check: read the official blank PDF (`FR-A4S-YY-*.pdf`) in the app; it must give one
   sheet, all blank, no doubts. `proves/omr/fulls.py` draws a similar sheet for tests whose official measures are not in `MIDES`.
-- **A new item type**: add its number of boxes to `OPTIONS` in `data/competencies.js`; the row recognition follows. Rows of one box are not items.
+- **A new item type**: one more function in `data/peces.js`; the row recognition follows the length of its `opcions`. Rows of one box are not items.
 - **Real sheets**: the classifier has only been trained with simulated ones. Collect `FEATS=1` output plus human-checked states and retrain with
   `proves/omr/entrena.py`. Never commit scans: they contain students' personal data and the repository is public.
 - **Official artwork is not in the repository.** To evaluate on it, export the three blank sheets as PNG (A4) and set

@@ -30,14 +30,24 @@ repositori, si n'hi ha més avall, manen sobre aquestes quan diuen una altra cos
 
 ## Aquest repositori
 
-**CompBàsiques 4t ESO — refactored.** Llegeix primer:
+**Corrector de 4t d'ESO.** Read first (docs are in English and written for Claude):
 
-- [`README.md`](README.md)
-- [`NEW_EDITION.md`](NEW_EDITION.md), per afegir les dades d'una prova nova
-- [`js/omr/README.md`](js/omr/README.md), abans de tocar la lectura òptica dels fulls
-- [`REFACTOR_GUIDE.md`](REFACTOR_GUIDE.md) (històric)
+- [`README.md`](README.md): what the app does, map of the code, data formats, how to run and test it.
+- [`NEW_EDITION.md`](NEW_EDITION.md), to add the data of a new test.
+- [`comu/README.md`](comu/README.md): the core shared with `step-quiz/cangur`, and what to do after changing it.
+- [`js/omr/README.md`](js/omr/README.md), only to touch the optical reading of the sheets.
 
-Proves: si canvies res de `data/`, `node tools/check-data.mjs`; si canvies res de `js/omr/`, `node --test
-proves/omr/logica.test.mjs` i `cd proves/omr && python3 avalua.py` (els dubtes «importants», al voltant de l'1 %, i
-menys de 5 «errors» per cada 10.000 respostes: no es busca la perfecció). La resta no té proves automàtiques:
-comprova-la obrint les pàgines al navegador. Cap full escanejat d'un alumne al repositori.
+Tests to run before delivering anything:
+
+```bash
+node tools/check-data.mjs                     # if data/ changed
+node --test "comu/proves/*.test.mjs" "proves/unitat/*.test.mjs" proves/omr/logica.test.mjs
+node --test "proves/pantalla/*.test.mjs"      # needs Playwright: see README.md
+cd proves/omr && python3 avalua.py            # only if js/omr or comu/omr changed
+```
+
+- `comu/` is byte-identical in `step-quiz/cangur`. After changing anything in it: `node comu/eines/empremta.mjs --fes`, run the tests of both repositories and deliver both ZIPs together.
+- After changing `js/omr/lector.c` or `js/omr/pesos.h`: `sh js/omr/build.sh`, and put `js/omr/lector.wasm` in the same commit. The site has no build step.
+- Cap full escanejat d'un alumne al repositori.
+- Decisions of the owner that must not be undone: no AI recognition, no CSV, fixed keys, a work file per group with a copy of the key, the wording of the family reports,
+  one report per competence, no choice of students. Annulled questions are not supported yet.

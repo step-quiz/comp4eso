@@ -1,0 +1,1091 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   comu/estil/pantalla.css — La pantalla principal: capçalera, tres columnes
+   (alumnes, full i respostes) i la llegenda de tecles.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.caixa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+/* ─── Capçalera ─── */
+.capcalera {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--linia);
+  background: var(--paper);
+}
+.capcalera .titol {
+  flex: 0 1 auto;
+  min-width: 226px;
+  max-width: 330px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.capcalera .titol:hover:not(:disabled) {
+  background: var(--blau-clar);
+}
+.capcalera .titol:disabled {
+  color: inherit;
+  cursor: default;
+}
+.capcalera .titol b {
+  display: block;
+  color: var(--blau);
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.capcalera .subtitol {
+  display: block;
+  min-height: 1.35em;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.capcalera nav {
+  flex: 1;
+  min-width: 0;
+}
+.passos {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  list-style: none;
+}
+.pas {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 13px 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.pas:hover:not(:disabled) {
+  background: #f5f8fb;
+}
+.pas:disabled {
+  cursor: default;
+}
+.pas i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid var(--linia);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--tinta-2);
+  font-style: normal;
+  font-weight: 700;
+  font-size: var(--petita);
+}
+.pas b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pas small {
+  display: block;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pas.fet i {
+  border-color: var(--verd-vora);
+  background: var(--verd-clar);
+  color: var(--verd);
+}
+.pas.mirar small,
+.pas.falta small {
+  color: var(--ambre);
+  font-weight: 600;
+}
+.pas.falta i {
+  border-color: var(--ambre-vora);
+  background: var(--ambre-clar);
+  color: var(--ambre);
+}
+.pas[aria-current] {
+  border-color: var(--blau-vora);
+  background: var(--blau-clar);
+}
+.pas[aria-current]:not(.fet) i {
+  border-color: var(--blau);
+  background: var(--blau);
+  color: #fff;
+}
+.eines {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--petita);
+  white-space: nowrap;
+}
+.desat .enllac {
+  color: inherit;
+}
+
+/* ─── Les tres columnes ─── */
+.cos {
+  flex: 1;
+  --respostes: 284px; /* l'amplada de la columna de les respostes */
+  display: grid;
+  grid-template-columns: 226px minmax(0, 1fr) var(--respostes);
+  gap: 8px;
+  min-height: 0;
+  padding: 8px;
+}
+.cos.plegada {
+  grid-template-columns: 44px minmax(0, 1fr) var(--respostes);
+}
+.cos.sense-visor {
+  grid-template-columns: 226px minmax(0, 1fr);
+}
+.cos.sense-visor.plegada {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+
+/* ─── Alumnes ─── */
+.alumnes > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 8px 0 12px;
+}
+.alumnes h2 {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.alumnes h2 small {
+  color: var(--tinta-2);
+  font-weight: 400;
+  font-size: var(--petita);
+  white-space: nowrap;
+}
+.pestanyes {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border-bottom: 1px solid var(--linia);
+  background: #f6f6f6;
+}
+.pestanyes button {
+  padding: 5px 0 4px;
+  border: 0;
+  border-right: 1px solid var(--linia);
+  border-bottom: 3px solid transparent;
+  background: none;
+  font-size: var(--petita);
+  line-height: 1.3;
+  cursor: pointer;
+}
+.pestanyes button:last-child {
+  border-right: 0;
+}
+.pestanyes button:hover {
+  background: var(--blau-clar);
+}
+.pestanyes b,
+.pestanyes span {
+  display: block;
+}
+.pestanyes b {
+  font-weight: 600;
+}
+.pestanyes span {
+  color: var(--tinta-2);
+}
+.pestanyes .sense b {
+  color: var(--tinta-2);
+  font-weight: 400;
+}
+.pestanyes [aria-selected='true'] {
+  border-bottom-color: var(--blau);
+  background: var(--paper);
+}
+.pestanyes [aria-selected='true'] b {
+  color: var(--blau);
+  font-weight: 700;
+}
+.filtre {
+  display: flex;
+  gap: 5px;
+  padding: 8px 10px;
+}
+.alumnes ul {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--linia);
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.alumnes li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px 4px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--linia-fluixa);
+  background: none;
+  font-size: var(--petita);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.alumnes li button:hover {
+  background: var(--blau-clar);
+}
+.alumnes li button:focus-visible {
+  outline-offset: -3px;
+}
+.alumnes li .codi {
+  flex: none;
+  min-width: 24px;
+  color: var(--tinta-2);
+}
+.alumnes li .codi:empty {
+  display: none;
+}
+.alumnes li .nom {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alumnes li .nom.sense {
+  color: var(--tinta-2);
+  font-weight: 400;
+}
+.alumnes li em {
+  font-style: normal;
+  font-weight: 600;
+}
+.alumnes li em.fet {
+  color: var(--verd);
+}
+.alumnes li em.mirar {
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--ambre-clar);
+  color: var(--ambre);
+}
+.alumnes li em.poc {
+  color: var(--tinta-2);
+  font-weight: 400;
+}
+.alumnes li .ara {
+  background: var(--blau);
+  color: #fff;
+}
+.alumnes li .ara .codi,
+.alumnes li .ara .nom.sense,
+.alumnes li .ara em.fet,
+.alumnes li .ara em.poc {
+  color: #fff;
+}
+.alumnes .buit {
+  flex: 1;
+  padding: 12px;
+  border-top: 1px solid var(--linia);
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+.alumnes ul:empty {
+  display: none;
+}
+.alumnes > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--linia);
+}
+.alumnes > footer .boto {
+  flex: 1;
+  white-space: nowrap;
+}
+.alumnes.plegada > :not(header),
+.alumnes.plegada h2 {
+  display: none;
+}
+.alumnes.plegada > header {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+/* ─── El full ─── */
+.visor {
+  background: #dcdcdc;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--linia);
+  background: var(--paper);
+  font-size: var(--petita);
+}
+.barra .quin {
+  white-space: nowrap;
+}
+.barra .de-qui {
+  min-width: 0;
+  color: var(--tinta-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barra .mides {
+  margin-left: auto;
+}
+.finestra-full {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+.finestra-full.agafat {
+  cursor: grabbing;
+}
+.finestra-full:focus {
+  outline: none;
+}
+.paper {
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+}
+.imatge canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.marca {
+  position: absolute;
+  border: 3px solid var(--ambre-vora);
+  border-radius: 5px;
+  background: rgb(255 190 0 / 0.26);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.missatge {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin: 9vh auto 0;
+  padding: 24px;
+  border-radius: var(--radi);
+  background: var(--paper);
+  text-align: center;
+  cursor: auto;
+}
+.missatge div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.missatge p .boto {
+  margin: 2px;
+}
+.missatge.tira {
+  position: sticky;
+  bottom: 12px;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 12px auto;
+  padding: 10px 14px;
+  border: 1px solid var(--ambre-vora);
+  background: var(--ambre-clar);
+}
+
+/* ─── Les respostes ─── */
+.respostes > header {
+  padding: 9px 12px 8px;
+}
+.respostes h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.respostes h2 .nom {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 5px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.respostes h2 .nom:hover {
+  text-decoration: underline;
+}
+.respostes h2 .nom.falta {
+  color: var(--blau);
+  font-weight: 600;
+}
+.respostes h2 .boto {
+  flex: none;
+}
+.respostes .dades {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+.respostes .nota {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.respostes .nota b {
+  color: var(--verd);
+}
+.ull {
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--tinta-2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ull:hover {
+  background: var(--blau-clar);
+}
+.graella {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: 0 10px 8px;
+  overflow-y: auto;
+}
+.graella:focus {
+  outline: none;
+}
+.columnes {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+}
+.columnes:focus {
+  outline: none;
+}
+.columna {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+.titol-bloc {
+  flex: none;
+  color: var(--tinta-2);
+  font-weight: 600;
+  font-size: var(--petita);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.titol-bloc.color {
+  padding: 1px 7px;
+  border-radius: 4px;
+  color: #fff;
+  text-align: left;
+}
+/* el nom sencer d'un bloc només hi cap quan la graella és ampla */
+.titol-bloc .llarg,
+.cos.sense-visor .titol-bloc .curt {
+  display: none;
+}
+.cos.sense-visor .titol-bloc .llarg {
+  display: inline;
+}
+.casella {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  max-height: 58px;
+  padding: 0 7px;
+  border: 1px solid var(--blau-vora);
+  border-radius: 5px;
+  background: var(--blau-clar);
+  line-height: 1;
+  cursor: pointer;
+}
+.casella span {
+  flex: none;
+  width: 18px;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+  text-align: right;
+}
+.casella b {
+  font-size: 19px;
+}
+.casella small {
+  position: absolute;
+  right: 6px;
+  color: var(--vermell);
+  font-weight: 700;
+  font-size: var(--petita);
+}
+.casella:hover {
+  border-color: var(--blau-viu);
+}
+.casella.falta {
+  border-color: var(--linia);
+  background: var(--paper);
+}
+.casella.falta b,
+.casella.sense-lletra b {
+  color: var(--tinta-2);
+}
+.casella.error {
+  border-color: var(--vermell-vora);
+  background: var(--vermell-clar);
+}
+.casella.blanc {
+  border-color: var(--linia);
+  background: #f6f6f6;
+}
+.casella.mirar {
+  border-color: var(--ambre-vora);
+  background: var(--ambre-clar);
+}
+.casella.ara {
+  border-color: var(--blau-viu);
+  background: var(--blau-viu);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--blau-clar);
+}
+.casella.ara span,
+.casella.ara b,
+.casella.ara small {
+  color: #fff;
+}
+.casella.ara.falta b {
+  width: 2px;
+  height: 20px;
+  background: #fff;
+  animation: batega 1.1s steps(2, jump-none) infinite;
+}
+@keyframes batega {
+  to {
+    opacity: 0.15;
+  }
+}
+.context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 58px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--linia);
+  font-size: var(--petita);
+  line-height: 1.35;
+}
+.context .boto {
+  flex: none;
+}
+.context .boto kbd,
+.clau-context .boto kbd {
+  min-width: 0;
+  border-color: rgb(255 255 255 / 0.5);
+  background: none;
+  color: inherit;
+}
+.context.mirar {
+  flex-wrap: wrap;
+  background: var(--ambre-clar);
+}
+.context.complet p {
+  color: var(--verd);
+  font-weight: 600;
+}
+
+.tecles-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.tecles-pregunta span {
+  white-space: nowrap;
+}
+
+/* Les proves amb més preguntes: files més juntes, i lloc per a «14.1» */
+.denses .columna,
+.cos.sense-visor .denses .columna {
+  gap: 2px;
+}
+.denses .casella {
+  min-height: 17px;
+}
+.denses .casella b {
+  font-size: 16px;
+}
+.denses .titol-bloc.color {
+  padding-block: 0;
+}
+@media (max-height: 640px) {
+  .denses .columna,
+  .cos.sense-visor .denses .columna {
+    gap: 1px;
+  }
+  .denses .casella {
+    min-height: 16px;
+  }
+  .denses .casella b {
+    font-size: 15px;
+  }
+}
+.etiquetes-llargues .casella {
+  gap: 5px;
+  padding: 0 5px;
+}
+.etiquetes-llargues .casella span {
+  width: 32px;
+}
+.cos:has(.etiquetes-llargues) {
+  --respostes: 324px;
+}
+
+/* Sense full al costat, la graella pren tota l'amplada */
+.cos.sense-visor .respostes > header,
+.cos.sense-visor .graella,
+.cos.sense-visor .context,
+.cos.sense-visor .teclat-dits {
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+}
+.cos.sense-visor .columnes {
+  gap: 16px;
+}
+.cos.sense-visor .columna {
+  gap: 6px;
+}
+.cos.sense-visor .casella span {
+  width: 26px;
+}
+.cos.sense-visor .etiquetes-llargues .casella span {
+  width: 32px;
+}
+.cos.sense-visor .casella {
+  gap: 16px;
+}
+
+/* ─── Botons grossos per a les tauletes ─── */
+.teclat-dits {
+  display: none;
+}
+@media (pointer: coarse) {
+  .teclat-dits {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding: 0 10px 8px;
+  }
+  .teclat-dits .boto {
+    min-height: 44px;
+    padding: 0;
+    font-size: 17px;
+  }
+  .cos.sense-visor .teclat-dits {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .alumnes li button {
+    min-height: 42px;
+  }
+}
+
+/* ─── Fitxa d'un alumne ─── */
+.fitxa {
+  gap: 13px;
+  padding: 12px;
+  overflow: auto;
+}
+.fitxa h2 {
+  font-size: 15px;
+}
+.fitxa #fitxa-codi,
+.fitxa #fitxa-full {
+  width: 6.5em;
+}
+.fitxa #fitxa-codi {
+  font-weight: 700;
+  font-size: 20px;
+}
+.fitxa .models {
+  display: flex;
+  gap: 8px;
+}
+.fitxa .models .boto {
+  min-width: 56px;
+  min-height: 40px;
+  font-size: 17px;
+}
+.fitxa .avis-fitxa {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  font-size: var(--petita);
+}
+.fitxa .avis-fitxa:empty {
+  display: none;
+}
+.fitxa .botons {
+  display: flex;
+  gap: 8px;
+}
+.fitxa .botons .principal {
+  flex: 1;
+}
+.fitxa .altres {
+  margin-top: auto;
+  font-size: var(--petita);
+}
+.cos.sense-visor .fitxa {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  align-self: start;
+}
+
+/* ─── Les tecles ─── */
+.peu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--linia);
+  background: var(--paper);
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+.peu kbd {
+  margin-right: 4px;
+}
+.peu .enllac {
+  font-weight: 400;
+}
+@media (hover: none) {
+  .peu,
+  .tecles-pregunta {
+    display: none;
+  }
+}
+
+/* ─── Inici ─── */
+.inici {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 26px 16px 40px;
+}
+body.a-l-inici {
+  overflow: auto;
+}
+.inici h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.inici .mut {
+  margin-top: 8px;
+  font-size: var(--petita);
+}
+.zona-fitxers {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 34px 20px 26px;
+  border: 2px dashed var(--blau-vora);
+  border-radius: 12px;
+  background: var(--paper);
+  text-align: center;
+}
+.zona-fitxers > .ico {
+  color: var(--blau-viu);
+  font-size: 38px;
+  stroke-width: 1.6;
+}
+.zona-fitxers h2 {
+  color: var(--blau);
+  font-size: 18px;
+}
+.zona-fitxers .boto {
+  min-height: 42px;
+  padding-inline: 24px;
+  font-size: 15px;
+}
+.zona-fitxers p {
+  max-width: 560px;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+.zona-fitxers p.fort {
+  color: var(--verd);
+  font-weight: 600;
+}
+.files {
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--paper);
+  list-style: none;
+  overflow: hidden;
+}
+.files li {
+  border-bottom: 1px solid var(--linia-fluixa);
+}
+.files li:last-child {
+  border-bottom: 0;
+}
+.files li > button,
+.files li > div,
+.finestra .files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-width: 0;
+  background: none;
+  text-align: left;
+}
+.finestra .files li {
+  border-bottom-width: 1px;
+}
+.files li > button {
+  cursor: pointer;
+}
+.files li > button:hover {
+  background: var(--blau-clar);
+}
+.files li > button:focus-visible {
+  outline-offset: -3px;
+}
+.files li > * > span:first-child,
+.finestra .files li > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.files b {
+  display: block;
+  font-weight: 600;
+}
+.files small {
+  display: block;
+  color: var(--tinta-2);
+  font-size: var(--petita);
+}
+.files .formats {
+  display: flex;
+  gap: 6px;
+}
+
+/* Mentre s'arrosseguen fitxers per sobre de la pàgina */
+.arrossegant::after {
+  content: 'Deixa’ls anar aquí';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 6px dashed var(--blau-viu);
+  background: rgb(232 240 248 / 0.92);
+  color: var(--blau);
+  font-weight: 700;
+  font-size: 26px;
+  pointer-events: none;
+}
+
+/* ─── Avisos ─── */
+.avisos.breus {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.finestra > .avisos.breus {
+  position: static;
+}
+/* Sense la llegenda de tecles a baix, allà taparien els botons */
+@media (hover: none) {
+  .avisos.breus {
+    top: 60px;
+    bottom: auto;
+  }
+  .breus .avis {
+    border: 1px solid var(--verd-vora);
+    border-radius: var(--radi);
+  }
+}
+.avis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 3px 6px 3px 14px;
+  border: 1px solid var(--verd-vora);
+  background: var(--verd-clar);
+  font-size: var(--petita);
+}
+.breus .avis {
+  max-width: 100%;
+  border-radius: var(--radi) var(--radi) 0 0;
+  border-bottom: 0;
+  pointer-events: auto;
+  animation: entra 0.16s ease-out;
+}
+.fixos .avis {
+  border-width: 0 0 1px;
+}
+.fixos .avis > span {
+  flex: 1;
+}
+.avis .boto {
+  flex: none;
+}
+.avis > .ico {
+  color: var(--verd);
+  font-size: 17px;
+}
+.avis.compte,
+.avis.mal {
+  border-color: var(--ambre-vora);
+  background: var(--ambre-clar);
+  color: var(--tinta);
+}
+.avis.compte > .ico {
+  color: var(--ambre);
+}
+.avis.mal {
+  border-color: var(--vermell-vora);
+  background: var(--vermell-clar);
+}
+.avis.mal > .ico {
+  color: var(--vermell);
+}
+.boto.tanca {
+  border-color: transparent;
+  background: none;
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ─── Pantalles més petites ─── */
+@media (max-width: 1240px) {
+  .passos {
+    gap: 0;
+  }
+  .pas {
+    padding-right: 9px;
+  }
+}
+@media (max-width: 1080px) {
+  .capcalera {
+    gap: 8px;
+  }
+  .capcalera .titol {
+    min-width: 170px;
+    max-width: 246px;
+  }
+  .pas small {
+    display: none;
+  }
+  .cos {
+    --respostes: 262px;
+    grid-template-columns: 200px minmax(0, 1fr) var(--respostes);
+  }
+  .cos:has(.etiquetes-llargues) {
+    --respostes: 300px;
+  }
+}
+@media (max-width: 860px) {
+  .capcalera {
+    flex-wrap: wrap;
+  }
+  .capcalera nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .capcalera .eines {
+    margin-left: auto;
+  }
+}

@@ -1,0 +1,290 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   comu/estil/lectura.css — La lectura òptica: progrés, resum i revisió.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.lectura[data-pas='resum'] {
+  width: min(780px, 100vw - 24px);
+}
+.lectura[data-pas='revisio'] {
+  width: min(1320px, 100vw - 24px);
+  height: calc(100dvh - 24px);
+  max-height: none;
+}
+.lectura[data-pas='revisio'] .finestra-cos {
+  display: flex;
+  padding-top: 8px;
+  overflow: hidden;
+}
+.lectura[data-pas='llegint'] .finestra-cap .tanca {
+  display: none; /* s'atura amb «Anul·lar», i no pas sense voler */
+}
+.progres {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 6px;
+  background: var(--linia-fluixa);
+  overflow: hidden;
+}
+.progres div {
+  width: 0;
+  height: 100%;
+  background: var(--blau-viu);
+  transition: width 0.25s;
+}
+.nota-peu {
+  order: -1;
+  flex: 1 1 260px;
+  font-size: var(--petita);
+}
+
+/* ─── Resum ─── */
+.lectura .resultat {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.lectura .resultat h3 {
+  font-size: 20px;
+}
+.lectura .resultat .boto {
+  min-height: 40px;
+  font-size: 15px;
+}
+.lectura .resultat p {
+  font-weight: 600;
+}
+.nivells {
+  border-bottom: 1px solid var(--linia);
+}
+.nivells .nivell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--linia);
+}
+.nivells .nivell > b {
+  min-width: 70px;
+  color: var(--blau);
+}
+.nivells .nivell > span:first-of-type {
+  flex: 1 1 260px;
+}
+.nivells em {
+  display: block;
+  color: var(--ambre);
+  font-style: normal;
+  font-weight: 600;
+}
+.lectura .notes {
+  display: grid;
+  gap: 5px;
+  padding-left: 18px;
+}
+.lectura .notes li + li {
+  margin-top: 0;
+}
+.enganxa {
+  padding: 9px 13px;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+}
+.enganxa summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.enganxa[open] summary {
+  margin-bottom: 8px;
+}
+.enganxa > * + * {
+  margin-top: 8px;
+}
+.menes {
+  display: grid;
+  gap: 6px;
+}
+#sim-n {
+  width: auto;
+}
+.simulacio {
+  padding: 10px 14px;
+  border: 1px solid var(--blau-vora);
+  border-radius: var(--radi);
+  background: var(--blau-clar);
+}
+.simulacio summary {
+  margin-top: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.simulacio ul {
+  padding: 6px 0 0 !important;
+  list-style: none;
+}
+
+/* ─── Revisió ─── */
+.revisio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.revisio:focus {
+  outline: none;
+}
+.revisio > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.revisio .compta {
+  color: var(--blau);
+  white-space: nowrap;
+}
+.revisio .quin {
+  flex: 1;
+  min-width: 0;
+  color: var(--tinta-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.revisio .dos {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+}
+.revisio .plana {
+  border: 1px solid var(--linia);
+  border-radius: 6px;
+  background: #fff;
+  overflow: auto;
+}
+.revisio .plana canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.revisio .dubte {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+.revisio .dubte > * {
+  flex-shrink: 0;
+}
+.revisio h3 {
+  font-size: 18px;
+}
+.revisio .retall {
+  width: 100%;
+  max-width: 580px;
+  height: auto;
+  border: 1px solid var(--linia);
+  border-radius: 6px;
+  background: #fff;
+}
+.revisio .retall.id {
+  width: auto;
+  max-width: 100%;
+  max-height: 27vh;
+  align-self: flex-start;
+}
+.revisio .valors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.revisio .valor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 62px;
+  min-height: 46px;
+  padding: 6px 13px;
+  border: 2px solid var(--linia);
+  border-radius: 8px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.revisio .valor b {
+  font-size: 17px;
+}
+.revisio .valor:hover {
+  border-color: var(--blau);
+  background: var(--blau-clar);
+}
+.revisio .valor[aria-pressed='true'] {
+  border-color: var(--blau-viu);
+  background: var(--blau-clar);
+}
+.revisio .totes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(10, auto);
+  gap: 3px 14px;
+  max-width: 440px;
+}
+.revisio .totes span {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--blau-clar);
+  color: var(--tinta-2);
+}
+.revisio .totes b {
+  color: var(--tinta);
+}
+.revisio .totes .mirar {
+  background: var(--ambre-clar);
+  box-shadow: inset 3px 0 var(--ambre-vora);
+}
+.revisio .opcions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.revisio .fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-left: 4px solid transparent;
+}
+.revisio .fila.mirar {
+  border-left-color: var(--ambre-vora);
+  background: var(--ambre-clar);
+}
+.revisio .fila > span:first-child {
+  width: 62px;
+  font-weight: 600;
+}
+.revisio .codi {
+  width: 5em;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .revisio .dos {
+    grid-template-rows: minmax(0, 34vh) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (hover: none) {
+  .revisio kbd {
+    display: none;
+  }
+}

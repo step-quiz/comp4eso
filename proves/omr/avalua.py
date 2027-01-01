@@ -33,7 +33,7 @@ from simula import pagina, pagina_redaccio
 cv2.setNumThreads(1)  # la feina ja es reparteix en processos, i amb fils d'OpenCV s'encallen
 AQUI = Path(__file__).parent
 RAM = "/dev/shm" if os.path.isdir("/dev/shm") else None
-LLEU = 512  # bit dels dubtes poc importants, com a js/omr/marques.js
+LLEU = 512  # bit dels dubtes poc importants, com a comu/omr/motius.js
 LLARG = 2340  # com a js/omr/pagines.js
 RAPID = [
     ("mat", "gris", 1, 25),
@@ -158,7 +158,7 @@ def mesura(cas):
         if p["estat"] != "ok":
             c["perduts"] += 1
             continue
-        bon = ["!_"[x + 2] if x < 0 else "ABCDE"[x] for x in v["resp"]]
+        bon = ["?_"[x + 2] if x < 0 else "ABCDE"[x] for x in v["resp"]]
         for q, (a, b, m) in enumerate(zip(p["respostes"], bon, p["motius"])):
             c["resp"] += 1
             important = m > 0 and not m & LLEU
