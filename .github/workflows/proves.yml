@@ -1,0 +1,61 @@
+# Passa totes les proves del corrector cada cop que canvia. No bloqueja la
+# publicació: si falla, GitHub envia un correu i surt una ✗ vermella a Actions.
+#
+# El mateix fitxer val per a step-quiz/cangur i per a step-quiz/comp4eso.
+#
+# Quan es puja un ZIP, el commit amb els fitxers el fa «Extract and commit zip
+# uploads», i GitHub no deixa que el commit d'un workflow n'engegui un altre
+# amb «push». Per això també s'escolta quan aquell acaba (workflow_run).
+name: Proves
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['_uploads/**']
+  workflow_run:
+    workflows: ['Extract and commit zip uploads']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proves
+  cancel-in-progress: true
+
+jobs:
+  proves:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # el que s'acaba de publicar, i no el commit que portava el ZIP
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Càlcul
+        run: |
+          if [ -f tools/check-data.mjs ]; then node tools/check-data.mjs; fi
+          node --test "comu/proves/*.test.mjs" "proves/unitat/*.test.mjs" proves/omr/logica.test.mjs
+
+      - name: Instal·la el navegador de les proves
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Pantalla
+        run: node --test "proves/pantalla/*.test.mjs"
+
+      - name: Lectura de fulls simulats
+        if: ${{ !cancelled() }} # encara que falli la pantalla, convé saber si llegeix bé
+        run: |
+          sudo apt-get install -y fonts-liberation
+          python3 -m venv /tmp/entorn
+          /tmp/entorn/bin/pip install numpy opencv-python-headless pillow
+          cd proves/omr
+          /tmp/entorn/bin/python avalua.py
